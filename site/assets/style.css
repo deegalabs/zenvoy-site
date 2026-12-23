@@ -352,7 +352,7 @@ button[aria-disabled=true] { color: var(--muted); border-color: var(--line); cur
   .connection { display: block; height: auto; min-height: 56px; padding: .25rem .5rem; border-left: var(--stroke) var(--pattern) currentColor; }
   .origin { position: static; font: 600 .875rem 'DM Sans', sans-serif; gap: .35rem; }
   .current .connection { background: var(--raised); }
-  .number { display: inline; width: auto; height: auto; border: 0; font: .8125rem var(--mono); }
+  .number { display: inline; background: transparent; width: auto; height: auto; border: 0; font: .8125rem var(--mono); }
   .number::after { content: "."; }
   .parties i { display: inline-block; position: relative; width: .875rem; margin: 0 .375rem .25rem .125rem; border-top: 1px solid; }
   .parties i::after { content: ""; position: absolute; right: 0; top: -3.5px; border-top: 1px solid; border-right: 1px solid; width: 6px; height: 6px; transform: rotate(45deg); }

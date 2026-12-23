@@ -3,7 +3,11 @@ export function purchase({ agent, shop, memo }) {
   const lanes = {
     buyer: 'Agent', wallet: agent, store: 'Shop', checkout: shop, network: 'Zcash network'
   }
-  const rules = ['Site', 'Address', 'Price', '24-hour limit']
+  const rules = [
+    ['Site', 'the site'], ['Address', 'the saved payment address'],
+    ['Price', 'the price per request'], ['24-hour limit', 'your 24-hour limit']
+  ]
+  const ruleText = new Intl.ListFormat('en-GB').format(rules.map(([, description]) => description))
   const scenes = [
     ['Ask', [
       ['buyer', 'wallet', 'asks', 'get page', `The agent asks ${agent}, its wallet, to buy a page.`],
@@ -15,7 +19,7 @@ export function purchase({ agent, shop, memo }) {
       ['store', 'wallet', 'answers', '402: pay first', 'The shop replies with the price, payment address and invoice memo.']
     ]],
     ['Check', [
-      ['wallet', 'wallet', 'checks', 'your rules', `${agent} checks the site, saved payment address, price per request and 24-hour limit.`]
+      ['wallet', 'wallet', 'checks', 'your rules', `${agent} checks ${ruleText}.`]
     ]],
     ['Pay', [
       ['wallet', 'network', 'pays', 'shielded ZEC', `${agent} sends ZEC to the invoice address on the Zcash network. The money never passes through the agent.`],
@@ -39,7 +43,7 @@ export function purchase({ agent, shop, memo }) {
   const buttons = scenes.map(([name], i) =>
     `<li><button aria-label="${name}"${i ? '' : ' aria-current="step"'}><span>${i+1}</span><b>${name}</b></button></li>`
   ).join('')
-  const ticks = rules.map(rule => `<span><i></i>${rule}</span>`).join('')
+  const ticks = rules.map(([rule]) => `<span><i></i>${rule}</span>`).join('')
   const steps = scenes.flatMap(([name, entries], scene) =>
     entries.map(([from, to, kind, label, caption], index) => ({ name, scene, index, from, to, kind, label, caption })))
   const rows = steps.map(({ name, scene, index, from, to, kind, label, caption }, i) => {
@@ -69,6 +73,6 @@ export function purchase({ agent, shop, memo }) {
     `<tr><th scope="row">${name}</th>${keys.map(key =>
       `<td><span class="dot${off.includes(key) ? '' : ' lit'}"><span class="sr">${off.includes(key) ? 'No' : 'Yes'}</span></span></td>`).join('')}</tr>`
   ).join('')
-  return { heads, buttons, rows, ticks, matrix, count: steps.length,
+  return { heads, buttons, rows, ticks, matrix, ruleText, count: steps.length,
     laneLabels: Object.values(lanes).map(name => `<th scope="col">${name}</th>`).join('') }
 }

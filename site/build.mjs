@@ -50,6 +50,7 @@ export function build(settings = config) {
     stage: 'In development',
     paymentRequired: 'HTTP 402, a message that means payment is required.',
     together: 'The two products have not run together end to end.',
+    walletBuyer: 'The buyer could use a Zcash wallet without an AI shopping agent.',
     wallet: 'Payment with a wallet has not been tested yet.',
     warning: 'Not audited by a third party. Do not use real funds.',
     risk: 'The agent can spend its full allowance.',
