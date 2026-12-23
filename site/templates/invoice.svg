@@ -8,14 +8,14 @@
       <use href="#sheet" transform="translate(2 6)" stroke="#d9e6fa" fill="var(--bevel)"/>
       <use href="#sheet" stroke="#cfdbea" fill="url(#paper)" stroke-width="1.3"/>
     </g>
-    <path d="M-98-77H98M-98 6H98" stroke="#a6b4c7" stroke-dasharray="5 6" stroke-width="1.5"/>
+    <path d="M-98-77H98M-98 1H98" stroke="#a6b4c7" stroke-dasharray="5 6" stroke-width="1.5"/>
     <g fill="currentColor" text-anchor="middle" font-size="20" font-weight="600">
       <text x="-103" y="-96" letter-spacing="-.65" text-anchor="start">Demo invoice</text>
       <text x="103" y="-96" letter-spacing="-.65" text-anchor="end" fill="#c6e4ff">Testnet</text>
-      <text y="-42" font-size="29" font-weight="700">Market page</text>
+      <text y="-45" font-size="29" font-weight="700">Market page</text>
       <text y="-14" fill="#d4deeb">Example shop</text>
-      <text y="68" font-size="64" font-weight="700" letter-spacing="-3">$2.00</text>
-      <text y="106" font-size="27" fill="var(--g)">0.0412 ZEC</text>
+      <text y="62" font-size="64" font-weight="700" letter-spacing="-3">$2.00</text>
+      <text y="112" font-size="27" fill="var(--g)">0.0412 ZEC</text>
     </g>
   </g>
 </svg>

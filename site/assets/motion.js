@@ -69,6 +69,7 @@ function purchase(player) {
       find('.readout strong').textContent = steps[i].querySelector('b').textContent
       find('.readout span').textContent = caption
     }
+    if (reduced.matches && document.activeElement === transport) buttons[+row.scene].focus()
     transport.hidden = reduced.matches
   }
 
@@ -144,6 +145,7 @@ function purchase(player) {
   })
   document.querySelector('.watch').addEventListener('click', () => play())
   transport.addEventListener('click', () => {
+    if (transport.disabled || reduced.matches) return
     if (!animations.length) return play()
     paused = !paused
     sync()
@@ -258,6 +260,8 @@ function sale(scene) {
   function sync() {
     button.ariaLabel = animations.length ? paused ? 'Resume' : 'Pause' : 'Replay'
     for (const animation of animations) {
+      // Resuming a finished animation would send that piece a second time.
+      if (animation.playState === 'finished') continue
       if (paused || document.hidden) animation.pause()
       else if (animation.playState === 'paused') animation.play()
     }
@@ -325,7 +329,9 @@ if (shop) sale(shop)
 const viewers = document.querySelector('.viewers')
 if (viewers) {
   const live = document.querySelector('#privacy [aria-live]')
-  const rows = [...document.querySelectorAll('#privacy tbody tr')]
+  const table = document.querySelector('#privacy table')
+  const rows = [...table.tBodies[0].rows]
+  const columns = table.tHead.rows[0].cells
   const buttons = [viewers, ...rows.map(row => {
     const heading = row.querySelector('th')
     const button = document.createElement('button')
@@ -335,11 +341,11 @@ if (viewers) {
     return button
   })]
   buttons.forEach((button,index) => button.addEventListener('click', () => {
-    if (button.disabled) return
+    if (button.disabled || button.ariaDisabled === 'true') return
     buttons.forEach(item => { item.ariaPressed = String(item === button) })
     rows.forEach((row,i) => row.classList.toggle('selected', i+1 === index))
     live.textContent = index ? button.textContent + '. ' + [...rows[index-1].cells].slice(1)
-      .map((cell,i) => rows[0].closest('table').tHead.rows[0].cells[i+1].textContent + '. ' + cell.textContent).join(' ')
+      .map((cell,i) => columns[i+1].textContent + '. ' + cell.textContent).join(' ')
       : 'Showing all viewers.'
   }))
   viewers.hidden = false

@@ -71,8 +71,7 @@ header, nav, .actions, .logo {
   flex-wrap: wrap;
   gap: 0 var(--gap);
 }
-header { padding: 1.25rem 0; }
-header { justify-content: start; border-bottom: 1px solid var(--line); }
+header { padding: 1.25rem 0; justify-content: start; border-bottom: 1px solid var(--line); }
 
 nav { font-size: .9375rem; }
 header nav:first-of-type { margin-left: auto; }
@@ -102,7 +101,6 @@ header nav + nav a { color: var(--copy); }
 main > section { padding: var(--space) 0; border-top: 1px solid var(--line); }
 main > section > h2 { display: flex; align-items: baseline; gap: 1rem; font-size: clamp(1.6875rem, 2.7vw, 2.125rem); }
 main > section > * + * { margin-top: var(--gap); }
-main > section > p + p { margin-top: .75rem; }
 .limits li { padding-left: 1rem; border-left: 2px solid var(--edge); }
 @media (max-width: 82rem) {
   header nav + nav { flex-basis: 100%; border-top: 1px solid var(--line); margin-top: .625rem; padding-top: .375rem; }
@@ -243,7 +241,7 @@ body:has(#purchase) header { border: none; padding: .875rem 0; }
   .headline h1 { font-size: clamp(3rem, 4.6vw, 4.2rem); }
   .headline p { margin-top: .45rem; font-size: 1.125rem; }
   .headline .actions { margin-top: .875rem; }
-  .wide { max-width: clamp(65rem, (100svh - 243px)*2.66, 86rem); }
+  #purchase .wide { max-width: clamp(65rem, (100svh - 243px)*2.66, 86rem); }
 }
 @media (width < 68rem) {
   .controls { grid-template-columns: 1fr; gap: .5rem; }
@@ -255,7 +253,7 @@ body:has(#purchase) header { border: none; padding: .875rem 0; }
 @media (48rem <= width < 58rem) {
   .wide { font-size: 22px; letter-spacing: -.025em; }
   .wide .captions :is(.technical,.plain) { transform: translateY(3px); }
-  .wide .captions text + text { transform: translateY(3px); }
+  #purchase .wide .captions text + text { transform: translateY(3px); }
   .wide .label-network :is(.technical,.plain) { transform: none; }
 }
 @media (width < 48rem) {
@@ -567,14 +565,13 @@ body:has(#sale) { --accent: currentColor; }
 #sale { position: relative; }
 #sale h2 { padding-right: 3.5rem; min-height: 44px; }
 #sale .transport { position: absolute; top: var(--space); right: 0; margin: 0; }
-#sale .transport[aria-disabled=true] { opacity: .65; cursor: default; }
+#sale .transport[aria-disabled=true] { color: var(--muted); background: #11161e; cursor: default; }
 #sale .stage { width: 100%; }
 #sale .world { font-size: 22px; font-weight: 700; letter-spacing: -.035em; }
 #sale .captions { color: var(--fg); }
 #sale .handoff, #sale .detail { font-size: 19px; color: #c3cfdf; font-weight: 500; letter-spacing: -.015em; }
 #sale .amount { color: #acd6ff; font-size: 32px; }
 #sale use[href="#receipt"] { --g: #b9d1ee; }
-#sale .paid { display: none; }
 [data-rest=coin] { filter: drop-shadow(0 5px 12px #ffae0066); }
 [data-rest=page], [data-rest=invoice] { filter: drop-shadow(0 5px 6px #050810); }
 .stops li { padding-top: 1rem; border-top: 2px solid #d9eaff; }
@@ -643,6 +640,11 @@ body:has(#sale) { --accent: currentColor; }
 }
 .hidden-detail::before { top: .65em; height: 2px; border-radius: 0; background: var(--muted); }
 .hidden-detail { color: var(--muted); }
+#privacy :is(td,dd) > span { display: block; }
+#privacy :is(td,dd) > span + span { margin-top: .25rem; }
+@media (forced-colors: active) {
+  .seen::before, .hidden-detail::before { forced-color-adjust: none; background: CanvasText; }
+}
 #privacy button { color: var(--fg); text-align: left; }
 #privacy button[aria-pressed=true] { background: var(--raised); border-color: var(--edge); }
 #privacy table { width: 100%; border-spacing: 0; text-align: left; table-layout: fixed; font-size: .9375rem; line-height: 1.4; }
@@ -651,7 +653,7 @@ body:has(#sale) { --accent: currentColor; }
 #privacy th:last-child { width: 30%; }
 #privacy tbody th { padding: .25rem .5rem .25rem 0; vertical-align: middle; }
 #privacy tbody button { border-color: transparent; width: 100%; }
-#privacy tbody button::after { content: " ›"; color: #badcff; }
+#privacy tbody button::after { content: " ›" / ""; color: #badcff; }
 #privacy .selected { background: #212c3c; }
 #privacy .selected button { box-shadow: inset 3px 0 #badcff; }
 .disclosures { display: none; }
@@ -668,7 +670,14 @@ body:has(#sale) { --accent: currentColor; }
   .disclosures { display: block; }
   .disclosures details { border-top: 1px solid var(--line); }
   .disclosures summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: .625rem 0; }
-  .disclosures dl { display: grid; grid-template-columns: 29% 1fr; margin: 0 0 .875rem; gap: .625rem; font-size: .9375rem; }
-  .disclosures dt { color: var(--muted); font-size: .875rem; }
   .disclosures dd { color: var(--copy); margin: 0; }
+  .disclosures dl { display: grid; margin: 0 0 .5rem; grid-template-columns: 26% 1fr; font-size: .875rem; line-height: 1.35; gap: .375rem; }
+  .disclosures dt { font-size: .8125rem; }
+  .disclosures dd span { padding-left: 1rem; }
+}
+@media (width < 23rem) {
+  body:has(#sale) { --space: 1.125rem; --gap: .75rem; }
+  #sale .stops p, .sale-notes p, #public p, .progress p { font-size: .90625rem; line-height: 1.375; }
+  #sale h2 { font-size: 1.4375rem; }
+  .disclosures dl { grid-template-columns: 24% 1fr; }
 }

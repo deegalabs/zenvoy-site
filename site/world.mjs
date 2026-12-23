@@ -30,27 +30,29 @@ const phone = {
 
 export const icon = (id, transform = '') => `<use href="#${id}" transform="${transform}"/>`
 export const group = ([x,y], contents, attrs = '') => `<g transform="translate(${x} ${y})" ${attrs}>${contents}</g>`
-function model(key) {
+function model(key, interactive) {
   const shadow = icon('shadow', 'translate(4 54)')
+  const stock = interactive ? `<g class="stock">${icon('page','matrix(.8 -.46 0 .91 40 13)')}</g>` : ''
+  const stamp = interactive ? '<g class="paid"><g transform="matrix(.866 -.5 .866 .5 -8 4)"><rect x="-44" y="-19" width="88" height="38" rx="4"/><text y="9">PAID</text></g></g>' : ''
+  const glow = interactive ? '<ellipse class="glow" rx="157" ry="118" fill="url(#spot)"/>' : ''
   const pieces = {
     buyer: icon('terminal'),
     wallet: ['bottom','core','cover'].map(id => `<g class="${id}">${icon(id,'scale(.42) translate(-320 -260)')}</g>`).join(''),
-    store: icon('kiosk') + `<g class="stock">${icon('page','matrix(.8 -.46 0 .91 40 13)')}</g>`,
-    checkout: icon('receipt','scale(.68) translate(-160 -130)') +
-      '<g class="paid"><g transform="matrix(.866 -.5 .866 .5 -8 4)"><rect x="-44" y="-19" width="88" height="38" rx="4"/><text y="9">PAID</text></g></g>',
+    store: icon('kiosk') + stock,
+    checkout: icon('receipt','scale(.68) translate(-160 -130)') + stamp,
     network: icon('vault') + `<g transform="translate(0 -22)"><g class="door">${icon('lid','translate(0 22)')}</g></g>`,
     bank: icon('account')
   }
-  return shadow + '<ellipse class="glow" rx="157" ry="118" fill="url(#spot)"/>' + pieces[key]
+  return shadow + glow + pieces[key]
 }
 export function track(nodes, id, from, to, bends = []) {
   const points = [nodes[from], ...bends, nodes[to]].map(p => p.slice(0,2).join(',')).join(' ')
   const line = cls => `<polyline class="${cls}" points="${points}"/>`
   return `<g data-route="${id}" data-from="${from}" data-to="${to}">${line('groove')}${line('rail')}${line('lit-rail')}</g>`
 }
-export function models(nodes) {
+export function models(nodes, interactive = false) {
   return Object.entries(nodes).map(([key, [x,y,s]]) =>
-    group([x,y], `<g transform="scale(${s})">${model(key)}</g>`,`data-node="${key}"`)).join('')
+    group([x,y], `<g transform="scale(${s})">${model(key,interactive)}</g>`,`data-node="${key}"`)).join('')
 }
 const decks = {
   request: ['buyer','wallet'], ask: ['wallet','store'], charge: ['store','checkout'],
@@ -62,7 +64,7 @@ export function world(actors, rules, demo) {
     const narrow = layout === phone
     const tracks = Object.entries(decks).map(([id, [from,to]]) =>
       track(nodes, id, from, to, bends[id])).join('')
-    const objects = models(nodes)
+    const objects = models(nodes,true)
     const labels = Object.entries(nodes).map(([key, [,,,x,y]]) => {
       const [title,plain,tech] = actors[key]
       // Use deliberate line breaks on the narrow floor, with the same baseline in both modes.

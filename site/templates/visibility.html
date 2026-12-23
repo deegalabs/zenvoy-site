@@ -1,12 +1,40 @@
   <table aria-label="{{privacyTitle}}" aria-describedby="visibility-key">
-    <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Who</th><th role="columnheader" scope="col">Amount</th><th role="columnheader" scope="col">What was bought</th><th role="columnheader" scope="col">Buyer identity</th></tr></thead>
-    <tbody role="rowgroup">
-      <tr role="row"><th role="rowheader" scope="row">Agent</th><td>Price in ZEC and transaction ID.</td><td>The requested page and its contents.</td><td>The agent would act for its owner.</td></tr>
-      <tr role="row"><th role="rowheader" scope="row">Owner</th><td>Full amount in the payment record.</td><td>Site and page in the payment record.</td><td>The owner is the buyer.</td></tr>
-      <tr role="row"><th role="rowheader" scope="row">Shop</th><td>Price and mock token payout.</td><td>The page it sells.</td><td>The shop would see the request’s network address (IP address). {{identity}}</td></tr>
-      <tr role="row"><th role="rowheader" scope="row">DeegaLabs as {{shop}} operator</th><td>ZEC amount, payment time, shop and invoice memo.</td><td>A fingerprint of the request. The team could compare it with guessed page addresses.</td><td>{{identity}}</td></tr>
-      <tr role="row"><th role="rowheader" scope="row">Zcash server used by {{agent}}</th><td>Hidden.</td><td>Hidden.</td><td>It sees the sending time. It sees the IP address unless the owner uses Tor; a paid request over Tor is untested.</td></tr>
-      <tr role="row"><th role="rowheader" scope="row">Public on Zcash</th><td>Hidden. The time and fee are visible.</td><td>Hidden, including the invoice memo.</td><td>Hidden, including the buyer’s Zcash address.</td></tr>
-      <tr role="row"><th role="rowheader" scope="row">Public on BSC testnet</th><td>Mock token amount, shop address and payout time.</td><td>Hidden. The contract would publish the invoice ID.</td><td>Hidden. The address belongs to the shop.</td></tr>
+    <thead><tr><th scope="col">Who</th><th scope="col">Amount</th><th scope="col">What was bought</th><th scope="col">Buyer identity</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Agent</th>
+        <td><span class="seen">Price in ZEC and transaction ID.</span></td>
+        <td><span class="seen">The requested page and its contents.</span></td>
+        <td><span class="seen">The agent would act for its owner.</span></td>
+      </tr>
+      <tr><th scope="row">Owner</th>
+        <td><span class="seen">Full amount in the payment record.</span></td>
+        <td><span class="seen">Site and page in the payment record.</span></td>
+        <td><span class="seen">The owner is the buyer.</span></td>
+      </tr>
+      <tr><th scope="row">Shop</th>
+        <td><span class="seen">Price and mock token payout.</span></td>
+        <td><span class="seen">The page it sells.</span></td>
+        <td><span class="seen">The shop would see the request’s network address (IP address).</span> <span class="hidden-detail">{{identity}}</span></td>
+      </tr>
+      <tr><th scope="row">DeegaLabs as {{shop}} operator</th>
+        <td><span class="seen">ZEC amount, payment time, shop and invoice memo.</span></td>
+        <td><span class="seen">A fingerprint of the request. The team could compare it with guessed page addresses.</span></td>
+        <td><span class="hidden-detail">{{identity}}</span></td>
+      </tr>
+      <tr><th scope="row">Zcash server used by {{agent}}</th>
+        <td><span class="hidden-detail">Hidden.</span></td>
+        <td><span class="hidden-detail">Hidden.</span></td>
+        <td><span class="seen">It sees the sending time. It sees the IP address unless the owner uses Tor; a paid request over Tor is untested.</span></td>
+      </tr>
+      <tr><th scope="row">Public on Zcash</th>
+        <td><span class="hidden-detail">Hidden.</span> <span class="seen">The time and fee are visible.</span></td>
+        <td><span class="hidden-detail">Hidden, including the invoice memo.</span></td>
+        <td><span class="hidden-detail">Hidden, including the buyer’s Zcash address.</span></td>
+      </tr>
+      <tr><th scope="row">Public on BSC testnet</th>
+        <td><span class="seen">Mock token amount, shop address and payout time.</span></td>
+        <td><span class="hidden-detail">Hidden.</span> <span class="seen">The contract would publish the invoice ID.</span></td>
+        <td><span class="hidden-detail">Hidden.</span> <span class="seen">The address belongs to the shop.</span></td>
+      </tr>
     </tbody>
   </table>

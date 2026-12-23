@@ -2,7 +2,7 @@ import { group, icon, models, track } from './world.mjs'
 
 // The invoice and page take separate paths back from the shop.
 // Resting pieces sit on the middle segment of the very same paths.
-function drawing(width, height, nodes, routes, captions, details = '') {
+function drawing(width, height, nodes, routes, captions, description, details = '') {
   const tracks = [], pieces = []
   for (const [id, from, to, bends, piece, shape] of routes) {
     tracks.push(track(nodes,id,from,to,bends ?? []))
@@ -13,7 +13,7 @@ function drawing(width, height, nodes, routes, captions, details = '') {
   }
   const labels = captions.map(([x,y,title,cls = '']) =>
     `<text x="${x}" y="${y}" class="${cls}">${title}</text>`).join('')
-  return `<svg class="world ${width === 390 ? 'phone' : 'wide'}" viewBox="0 0 ${width} ${height}" fill="none">
+  return `<svg class="world ${width === 390 ? 'phone' : 'wide'}" viewBox="0 0 ${width} ${height}" fill="none" role="img" aria-label="${description}">
     <g class="tracks">${tracks.join('')}</g>${models(nodes)}
     ${pieces.join('')}${details}<g class="captions">${labels}</g></svg>`
 }
@@ -34,35 +34,42 @@ function scene(shop, phone) {
   ]
   const labels = phone ? [
     [68,32,'Buyer'],[322,32,'Your shop'],[76,382,'Zcash network'],[318,382,shop],
-    [195,197,'Buyer pays ZEC,','handoff'],[195,220,'DeegaLabs holds it','handoff']
+    [176,195,'Buyer pays ZEC,','handoff'],[176,223,'DeegaLabs holds it','handoff']
   ] : [
     [130,276,'Buyer'],[990,276,'Your shop'],[416,377,'Zcash network'],[704,377,shop],
-    [157,317,'Buyer pays ZEC,','handoff'],[157,342,'DeegaLabs holds it','handoff']
+    [177,316,'Buyer pays ZEC,','handoff'],[177,352,'DeegaLabs holds it','handoff']
   ]
-  return drawing(...(phone ? [390,400] : [1120,396]),nodes,routes,labels)
+  return drawing(...(phone ? [390,400] : [1120,396]),nodes,routes,labels,
+    'The buyer would send ZEC on the Zcash network. DeegaLabs would hold it.')
 }
 
 // Each mark carries its own time on the player clock.
 const confirmations = [3560, 3980, 4400]
 function payout(phone) {
-  const nodes = phone ? {checkout:[50,80,.44],bank:[340,80,.44]} :
+  const nodes = phone ? {checkout:[55,100,.44],bank:[318,100,.44]} :
     {checkout:[90,76,.73],bank:[1030,76,.73]}
   const [x,y] = nodes.checkout
-  const span = nodes.bank[0]-x
+  const [bankX] = nodes.bank
+  const span = bankX-x
+  const tokenX = x + span*(phone ? .715 : .68)
+  const amountX = phone ? tokenX+23 : tokenX
   const marks = confirmations.map((ms,i) => {
-    const cx = x + span*(.24 + .1*i)
+    const cx = x + span*(.33 + .105*(i-1))
     return group([cx,y],'<circle r="11" fill="#a8d5ff"/><path d="M-5 0l4 4 7-8" stroke="#102033" stroke-width="3"/>',`data-confirm="${ms}"`)
   }).join('')
   const token = '<circle r="19" fill="#acd6ff" stroke="#e4f2ff" stroke-width="2"/><path d="M6-8H-2a4 4 0 0 0 0 8H2a4 4 0 0 1 0 8H-6M0-12V12" stroke="#15253b" stroke-width="3"/>'
   const labels = phone ? [
-    [55,132,'DeegaLabs'],[107,36,confirmations.length+' Zcash confirmations'],[272,36,'2.00 tUSDT','amount'],
-    [264,132,'demo token, no value','detail'],[195,165,'Shop’s account on BSC testnet']
+    [x,155,'DeegaLabs'],[118,28,confirmations.length+' Zcash'],[118,59,'confirmations'],
+    [amountX,28,'2.00 tUSDT','amount'],[amountX,59,'demo token, no value','detail'],
+    [bankX,155,'Shop’s account'],[bankX,185,'on BSC testnet','detail']
   ] : [
-    [90,168,'DeegaLabs'],[410,43,confirmations.length+' Zcash confirmations'],[728,43,'2.00 tUSDT','amount'],
-    [728,129,'demo token, no value','detail'],[1020,168,'Shop’s account'],[1020,194,'BSC testnet','detail']
+    [x,168,'DeegaLabs'],[410,43,confirmations.length+' Zcash confirmations'],[amountX,43,'2.00 tUSDT','amount'],
+    [amountX,129,'demo token, no value','detail'],[bankX,168,'Shop’s account'],[bankX,204,'BSC testnet','detail']
   ]
-  return drawing(phone ? 390 : 1120,phone ? 180 : 205,nodes,
-    [['settle','checkout','bank']],labels,marks + group([x+span*.68,y],token,'data-rest="token"') +
+  return drawing(phone ? 390 : 1120,phone ? 202 : 216,nodes,
+    [['settle','checkout','bank']],labels,
+    `After ${confirmations.length} Zcash confirmations, DeegaLabs would pay 2.00 tUSDT to the shop’s account on BSC testnet. Demo token, no value.`,
+    marks + group([tokenX,y],token,'data-rest="token"') +
     `<g data-piece="token">${token}</g>`)
 }
 
@@ -71,15 +78,13 @@ export function sale(shop) {
 }
 
 // The desktop table and native mobile disclosures share every cell.
-export function visibility(source) {
-  const columns = [...source.matchAll(/scope="col">([^<]+)/g)].slice(1).map(m => m[1])
-  const rows = []
-  const table = source.replace(/<th role="rowheader" scope="row">(.*?)<\/th>(.*?)<\/tr>/g, (_,label,cells) => {
-    const facts = [...cells.matchAll(/<td>(.*?)<\/td>/g)].map(([,text]) =>
-      `<span class="${text.startsWith('Hidden') ? 'hidden-detail' : 'seen'}">${text}</span>`)
-    rows.push(`<details open><summary>${label}</summary><dl>` +
-      facts.map((fact,i) => `<dt>${columns[i]}</dt><dd>${fact}</dd>`).join('') + '</dl></details>')
-    return `<th scope="row">${label}</th>`+facts.map(fact => `<td>${fact}</td>`).join('')+'</tr>'
-  })
-  return {table,disclosures:rows.join('\n')}
+export function visibility(table) {
+  const columns = [...table.matchAll(/scope="col">([^<]+)/g)].slice(1).map(m => m[1])
+  const rows = [...table.matchAll(/<th scope="row">(.*?)<\/th>([^]*?)<\/tr>/g)]
+  const disclosures = rows.map(([,label,cells]) => {
+    const facts = [...cells.matchAll(/<td>(.*?)<\/td>/g)]
+    return `<details open><summary>${label}</summary><dl>` +
+      facts.map(([,fact],i) => `<dt>${columns[i]}</dt><dd>${fact}</dd>`).join('') + '</dl></details>'
+  }).join('\n')
+  return {table,disclosures}
 }

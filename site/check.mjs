@@ -87,9 +87,10 @@ for (const page of pages) {
   assert.doesNotMatch(html, /product\s+default|receive\s+ZEC|\bdaily limit\b|\breport\b|invoice code|\bsecure\b/i)
   const footer = html.split('<footer>')[1].split('</footer>')[0]
   const plain = footer.replace(/<[^>]*>/g,'').replace(/\s+/g,' ')
-  if (page !== 'index.html' && page !== '402/index.html') assert(plain.includes('Testnet only.'))
+  const resource = {'402/index.html':'Required setup','pay/index.html':'What works today'}[page]
+  if (!resource && page !== 'index.html') assert(plain.includes('Testnet only.'))
   for (const text of ['Your agent asks. Your rules decide.', 'Products','Understand',
-    ...(page === '402/index.html' ? ['Resources','Required setup'] : ['Status','Not audited by a third party. Do not use real funds.']),
+    ...(resource ? ['Resources',resource] : ['Status','Not audited by a third party. Do not use real funds.']),
     'by DeegaLabs', 'Back to top']) {
     assert(plain.includes(text), page+' footer: '+text)
   }
@@ -188,43 +189,101 @@ for (const fact of ['20 of 20','one run of the isolation demo script on one clou
 assert.match(words(section('limits')), /The seller sees the request.[^]*You can pause new payments. You cannot recall a payment once the daemon sends it./)
 console.log('PASS  Three purchase scenes, five attempts, required setup, evidence and limits')
 const pay = read('pay/index.html')
-const option = pay.split('id="payment"')[1].split('</section>')[0]
-assert.equal(option.match(/<article\b/g)?.length, 1)
-assert.equal(pay.match(/The token has no value\./g)?.length, 1, 'Repeat token disclaimer')
-assert.doesNotMatch(pay, /the agent would pay/i)
-assert.match(pay, /Deployed[^]*Simulated[^]*Not built yet/)
+const shop = names(config).shop
+const paySection = id => pay.split('<section id="'+id+'">')[1]?.split('</section>')[0] ?? ''
+function once(html, fact) {
+  assert.equal(words(html).split(fact).length, 2, 'Missing or repeated: '+fact)
+}
+assert.doesNotMatch(pay, /the agent would pay|How the shop would be paid|Do your buyers use agents/i)
 assert.match(read('docs/index.html'), /mock dollar token payouts in the hackathon demo/i)
-const sale = pay.split('id="sale"')[1].split('</section>')[0]
-assert(sale.includes('class="timeline"'), 'Missing invoice timeline')
-assert.match(sale, /Illustration[^]*No funds move\./)
-assert.equal(sale.match(/<button\b[^>]* hidden>Replay<\/button>/g)?.length, 1)
-assert.equal(pay.match(/id="receipt"/g)?.length, 1)
-assert(sale.includes('id="receipt"'))
-const milestones = [...sale.matchAll(/<li><b>([^<]+)<\/b><h3>([^<]+)<\/h3><p>([^]*?)<\/p><\/li>/g)]
-assert.deepEqual(milestones.map(m => m.slice(1, 3)), [
-  ['Issued', 'Offer the page'], ['Payment seen', 'Match the payment'], ['Delivered', 'Deliver once']
-])
-for (const milestone of milestones) assert.match(milestone[3], /\bwould\b/)
-const payout = sale.split('</ol>')[1]
-assert.match(payout, /class="payout"[^]*Zcash confirmations[^]*Payout queued/)
-assert.equal(payout.match(/<i><\/i>/g)?.length, 3)
-assert.match(sale, /after three Zcash confirmations/)
-assert.doesNotMatch(pay, /class="step"/)
-console.log('PASS  Static invoice stages, separate confirmation rail and replay')
-assert.match(option, /Hackathon demo design[^]*DeegaLabs team would hold the ZEC[^]*mock dollar tokens on BSC testnet/)
-assert.match(pay, /have not run together end to end/)
-const privacy = pay.split('id="privacy"')[1].split('</section>')[0]
-assert.match(privacy, /Who sees what/)
-assert.equal(privacy.match(/scope="row"/g).length, 7)
-assert.equal(privacy.match(/role="cell"/g).length, 21)
-const viewers = privacy.match(/<div class="viewers"[^>]* hidden>([^]*?)<\/div>/)?.[1]
-assert(viewers, 'Missing progressively enhanced viewer picker')
-const labels = [...privacy.matchAll(/scope="row">(.*?)<\/th>/g)].map(m => m[1])
-const choices = [...viewers.matchAll(/<button aria-pressed="(true|false)">(.*?)<\/button>/g)]
-assert.deepEqual(choices.map(m => m[2]), ['All', ...labels])
-assert.deepEqual(choices.map(m => m[1]), ['true', ...labels.map(() => 'false')])
-assert.doesNotMatch(privacy.split('<table')[1].split('</table>')[0], /\shidden\b/)
-console.log('PASS  Warnings, setup, demo payout, viewer picker, visibility table, checkout and two explorer links')
+once(pay, 'Sell pages for shielded Zcash. Deliver each one once.')
+once(pay, shop+' would give your shop an invoice, match the payment and tell your server when to release the page.')
+once(pay, 'In development. Testnet only. Not audited by a third party. Do not use real funds.')
+once(pay, 'The fixed demo rate is not a market price.')
+const invoice = pay.match(/<figure class="invoice">([^]*?)<\/figure>/)?.[1] ?? ''
+assert(invoice.includes('aria-label="Demo invoice, Testnet. Market page, Example shop. $2.00, 0.0412 ZEC."'), 'Missing invoice description')
+assert.deepEqual([...invoice.matchAll(/<text\b[^>]*>(.*?)<\/text>/g)].map(m => m[1]),
+  ['Demo invoice','Testnet','Market page','Example shop','$2.00','0.0412 ZEC'])
+
+const sale = paySection('sale')
+assert.match(sale, /<button class="transport" aria-label="Replay" hidden>/)
+const stops = sale.split('<ol class="stops">')[1]?.split('</ol>')[0] ?? ''
+assert.deepEqual([...stops.matchAll(/<h3>(.*?)<\/h3>/g)].map(m => m[1]), ['Issued','Payment seen','Delivered'])
+const payout = sale.split('<div class="payout">')[1]?.split('<div class="sale-notes">')[0] ?? ''
+once(payout,'Then the shop is paid')
+once(payout,'January demo, being built')
+once(payout,'Mock token payout to shop queued')
+for (const fact of [
+  'Your shop would reply with an invoice and HTTP 402 (payment required).',
+  shop+' would read the Zcash network and check the amount and invoice memo.',
+  'Your server would check permission and release the page once.',
+  'A message on the checkout page would not grant access.',
+  'Delivery would not wait for payout. If the payment never confirmed, the shop would get no payout for the delivered page.',
+  'The DeegaLabs team would hold the ZEC and pay the shop from its own supply of mock tokens on BSC testnet.',
+  'The shop would rely on the team to pay.',
+  'There would be no refunds. Late payments, underpayments and overpayments would be reported.'
+]) once(sale,fact)
+const today = paySection('today')
+assert.match(today, /Deployed[^]*Simulated[^]*Not built yet/)
+for (const fact of [
+  'The settlement contract and the mock dollar token are on BSC testnet.',
+  'The explorer has not verified the source code yet.',
+  'The team sent one test payout by hand. No Zcash payment has triggered a payout yet.',
+  'The checkout runs locally with sample invoices and stand-in wallets. It opens no wallet and sends nothing.',
+  'A buyer could use a Zcash wallet without an AI agent.', 'Payment with a wallet has not been tested yet.',
+  'The invoice service would issue and track invoices. A program called the block watcher would look for Zcash payments.',
+  'No shop uses '+shop+' yet.', 'have not run together end to end.'
+]) once(today,fact)
+for (const question of ['What fees would apply?', 'Where would the exchange rate come from?']) once(paySection('undecided'),question)
+console.log('PASS  Demo invoice, conditional sale, custody, separate payout, status, checkout and two explorers')
+
+// Independent of the template. Check each marked fact in its own column,
+// including cells that contain both visible and hidden information.
+const privacy = paySection('privacy')
+const columns = ['Amount','What was bought','Buyer identity']
+const identity = 'The shielded payment hides the buyer’s Zcash address and balance.'
+const seen = text => ['seen',text]
+const hidden = text => ['hidden-detail',text]
+const viewers = [
+  ['Agent', [seen('Price in ZEC and transaction ID.')], [seen('The requested page and its contents.')],
+    [seen('The agent would act for its owner.')]],
+  ['Owner', [seen('Full amount in the payment record.')], [seen('Site and page in the payment record.')],
+    [seen('The owner is the buyer.')]],
+  ['Shop', [seen('Price and mock token payout.')], [seen('The page it sells.')],
+    [seen('The shop would see the request’s network address (IP address).'), hidden(identity)]],
+  ['DeegaLabs as '+shop+' operator', [seen('ZEC amount, payment time, shop and invoice memo.')],
+    [seen('A fingerprint of the request. The team could compare it with guessed page addresses.')], [hidden(identity)]],
+  ['Zcash server used by '+names(config).agent, [hidden('Hidden.')], [hidden('Hidden.')],
+    [seen('It sees the sending time. It sees the IP address unless the owner uses Tor; a paid request over Tor is untested.')]],
+  ['Public on Zcash', [hidden('Hidden.'),seen('The time and fee are visible.')],
+    [hidden('Hidden, including the invoice memo.')], [hidden('Hidden, including the buyer’s Zcash address.')]],
+  ['Public on BSC testnet', [seen('Mock token amount, shop address and payout time.')],
+    [hidden('Hidden.'),seen('The contract would publish the invoice ID.')],
+    [hidden('Hidden.'),seen('The address belongs to the shop.')]]
+]
+assert.match(privacy, /<button class="viewers" aria-pressed="true" hidden>All viewers<\/button>/)
+assert.match(privacy, /aria-live="polite" aria-atomic="true"/)
+assert.deepEqual([...privacy.matchAll(/scope="col">(.*?)<\/th>/g)].map(m => m[1]),['Who',...columns])
+for (const pattern of [/<th scope="row">(.*?)<\/th>([^]*?)<\/tr>/g, /<details open><summary>(.*?)<\/summary>([^]*?)<\/details>/g]) {
+  const rows = [...privacy.matchAll(pattern)]
+  assert.deepEqual(rows.map(m => words(m[1])),viewers.map(v => v[0]),'Missing or incorrect viewer')
+  rows.forEach(([,label,html],i) => {
+    if (html.includes('<dl>')) assert.deepEqual([...html.matchAll(/<dt>(.*?)<\/dt>/g)].map(m => m[1]),columns)
+    const cells = [...html.matchAll(/<[td]d>([^]*?)<\/[td]d>/g)]
+    assert.equal(cells.length,3,words(label)+' columns')
+    cells.forEach(([,cell],j) => {
+      const facts = [...cell.matchAll(/<span class="([^"]+)">(.*?)<\/span>/g)].map(m => m.slice(1))
+      assert.deepEqual(facts,viewers[i][j+1],words(label)+' / '+columns[j])
+    })
+  })
+}
+once(privacy,'Linking a payout to a purchase')
+once(privacy,'The amount and time could link the public payout to a Zcash payment or an observed request.')
+once(privacy,'Anyone with the invoice key (the ID stored by the contract), the invoice memo or its digital fingerprint could identify the exact payout.')
+once(privacy,'A payout alone would not prove delivery.')
+once(privacy,'A checkout host would see the visitor’s IP address. What an outside wallet reveals about its funds still needs testing.')
+assert.equal(privacy.match(/paid request over Tor/g)?.length,2)
+console.log('PASS  Seven viewers, 21 cells, per-fact markers, mobile disclosures and caveats')
 
 const home = read('index.html')
 const player = home.match(/<section id="purchase"[^>]*>[^]*?<\/section>/)?.[0]
@@ -311,7 +370,7 @@ async function measureHome() {
   await Promise.all([doc.fonts.ready, fallback.contentDocument.fonts.ready])
   const toggle = find('button.technical')
   check(toggle.offsetHeight, 'technical switch missing')
-  for (const [width,height] of [[1366,650],[1280,900],[768,1024],[390,844],[320,720]]) {
+  for (const [width,height] of [[1366,650],[1280,900],[1024,768],[768,1024],[390,844],[320,720]]) {
     for (const viewport of [frame, fallback]) {
       viewport.width = width
       viewport.height = height
@@ -425,27 +484,208 @@ async function measureAgent() {
       const pass = rect(doc.querySelector('.pass .beam'))
       const coin = rect(doc.querySelector('.allowance svg'))
       check(pass.right >= coin.left && pass.right <= coin.right && pass.bottom >= coin.top && pass.bottom <= coin.bottom, 'allowance misses payment')
-      check(all('.floor [data-route]').length === 6, 'unexpected rail')
-      for (const [id,from,to] of [['request','buyer','wallet'],['ask','wallet','store'],['answer','store','wallet'],
-        ['pay','wallet','network'],['page','store','wallet'],['return','wallet','buyer']]) {
-        const route = doc.querySelector('[data-route="'+id+'"]')
-        const svg = route.ownerSVGElement
-        const anchor = key => svg.querySelector('[data-node="'+key+'"]').getScreenCTM()
-        check(route.dataset.from === from && route.dataset.to === to, id+' wrong destination')
-        if (id === 'pay') {
-          check(getComputedStyle(route.querySelector('.lit-rail')).stroke === 'rgb(244, 183, 40)', 'missing gold payment')
-          check(svg.querySelector('[data-node=network] use[href="#vault"]'), 'network vault missing')
-        }
-        const lines = route.querySelectorAll('polyline')
-        check(lines.length === 3,id+' missing rail')
-        for (const line of lines) {
-          const start = line.getPointAtLength(0).matrixTransform(line.getScreenCTM())
-          const end = line.getPointAtLength(line.getTotalLength()).matrixTransform(line.getScreenCTM())
-          check(near(start.x,anchor(from).e) && near(start.y,anchor(from).f),id+' misses '+from)
-          check(near(end.x,anchor(to).e) && near(end.y,anchor(to).f),id+' misses '+to)
-        }
+      checkRails(doc.querySelector('.sequence'),[['request','buyer','wallet'],['ask','wallet','store'],['answer','store','wallet'],
+        ['pay','wallet','network'],['page','store','wallet'],['return','wallet','buyer']],check)
+    }
+  }
+}
+
+// Validate the transformed endpoints against the rendered objects. Route
+// metadata alone cannot catch a changed point or an offset stroke.
+function checkRails(root, routes, check) {
+  const near = (a,b) => Math.abs(a-b) < 1
+  check(root.querySelectorAll('[data-route]').length === routes.length, 'unexpected rail')
+  for (const [id,from,to,rest] of routes) {
+    const route = root.querySelector('[data-route="'+id+'"]')
+    check(route && route.dataset.from === from && route.dataset.to === to, id+' wrong destination')
+    const svg = route.ownerSVGElement
+    const anchor = key => svg.querySelector('[data-node="'+key+'"]').getScreenCTM()
+    const lit = route.querySelector('.lit-rail')
+    check((getComputedStyle(lit).stroke === 'rgb(244, 183, 40)') === (id === 'pay'),id+' wrong gold rail')
+    if (id === 'pay') check(svg.querySelector('[data-node=network] use[href="#vault"]'), 'network vault missing')
+    const lines = route.querySelectorAll('polyline')
+    check(lines.length === 3,id+' missing rail')
+    for (const line of lines) {
+      const start = line.getPointAtLength(0).matrixTransform(line.getScreenCTM())
+      const end = line.getPointAtLength(line.getTotalLength()).matrixTransform(line.getScreenCTM())
+      check(near(start.x,anchor(from).e) && near(start.y,anchor(from).f),id+' misses '+from)
+      check(near(end.x,anchor(to).e) && near(end.y,anchor(to).f),id+' misses '+to)
+    }
+    if (rest) {
+      const piece = svg.querySelector('[data-rest="'+rest+'"]')
+      check(piece && getComputedStyle(piece).display !== 'none','missing '+rest)
+      for (const mark of [piece,...svg.querySelectorAll('[data-confirm]')]) {
+        const point = mark.getScreenCTM()
+        const rail = route.querySelector('.rail')
+        const local = new DOMPoint(point.e,point.f).matrixTransform(rail.getScreenCTM().inverse())
+        check(rail.isPointInStroke(local),rest+' or mark off rail')
       }
     }
+  }
+}
+
+async function measurePay() {
+  const frames = document.querySelectorAll('.pay-frame')
+  if (frames.length !== 2) throw Error('missing shop frames')
+  for (const frame of frames) {
+    const doc = frame.contentDocument
+    const find = selector => doc.querySelector(selector)
+    const all = selector => [...doc.querySelectorAll(selector)]
+    const rect = element => element.getBoundingClientRect()
+    const script = !frame.hasAttribute('sandbox')
+    const check = (pass, message) => {
+      if (!pass) throw Error('/pay '+frame.width+'px '+(script ? '' : 'no script ')+message)
+    }
+    const button = find('#sale .transport')
+    const details = all('.disclosures details')
+    const picker = all('#privacy button')
+    await doc.fonts.ready
+    check(button.hidden !== script && picker.length === (script ? 8 : 1),'controls')
+    check(details.every((row,i) => row.open === (!script || i === 0)),'initial disclosures')
+    for (const width of [1280,1024,768,390,320]) {
+      const phone = width < 768
+      frame.width = width
+      rect(frame)
+      const menu = find('.menu')
+      menu.open = true
+      check(doc.documentElement.scrollWidth <= width, 'open menu overflows')
+      for (const control of all('a,button,summary')) {
+        const r = rect(control)
+        if (r.width) check(r.width >= 44 && r.height >= 44,'small target '+control.textContent)
+      }
+      menu.open = false
+      const height = doc.body.scrollHeight
+      if (width === 1280) check(height < 4300,'desktop page too tall')
+      if (phone) check(height < 5200,'phone page too tall')
+      check(!!rect(find('#privacy table')).width !== phone && !!rect(details[0]).width === phone,'visibility layout')
+      if (phone) for (const row of details) row.open = true
+      check(doc.documentElement.scrollWidth <= width,'page overflows')
+      const boxes = []
+      function record(box, text, group) {
+        check(box.left >= -1 && box.right <= width+1,'text overflows '+text)
+        for (const other of boxes) {
+          if (group && group === other.group) continue
+          const dx = Math.min(box.right,other.box.right)-Math.max(box.left,other.box.left)
+          const dy = Math.min(box.bottom,other.box.bottom)-Math.max(box.top,other.box.top)
+          check(dx <= 1 || dy <= 1,'overlapping text: '+text+' / '+other.text)
+        }
+        boxes.push({box,text,group})
+      }
+      // Each line of HTML has its own range, including wrapped addresses
+      // and all seven expanded disclosures on phones.
+      const walker = doc.createTreeWalker(doc.body,NodeFilter.SHOW_TEXT)
+      while (walker.nextNode()) {
+        const node = walker.currentNode
+        if (!node.data.trim() || node.parentElement.closest('svg,.sr,.skip,script,details:not([open]) nav')) continue
+        const range = doc.createRange()
+        range.selectNodeContents(node)
+        // A font's ascenders and descenders can extend beyond its line box.
+        const height = parseFloat(getComputedStyle(node.parentElement).lineHeight)
+        for (const line of range.getClientRects()) {
+          if (!line.width) continue
+          const inset = Math.max(0,(line.height-height)/2) || 0
+          record(new DOMRect(line.x,line.y+inset,line.width,line.height-2*inset),node.data)
+        }
+      }
+      for (const fact of all(phone ? 'dd span' : 'td span')) {
+        const marker = getComputedStyle(fact,'::before')
+        check(rect(fact).width && parseFloat(marker.width) > 0 && marker.content !== 'none','missing visibility marker')
+      }
+      const layout = phone ? '.phone' : '.wide'
+      const stage = find('#sale .stage '+layout)
+      const payout = find('.payout '+layout)
+      const invoice = find('.invoice svg')
+      for (const svg of [invoice,stage,payout]) {
+        const bounds = rect(svg)
+        check(bounds.width > 0 && bounds.left >= -1 && bounds.right <= width+1,'drawing overflows')
+        const local = []
+        for (const label of svg.querySelectorAll('text')) {
+          const size = parseFloat(getComputedStyle(label).fontSize)*label.getScreenCTM().a
+          const box = rect(label)
+          check(size >= 13 && box.width,'missing or small label '+label.textContent)
+          check(box.left >= bounds.left && box.right <= bounds.right && box.top >= bounds.top && box.bottom <= bounds.bottom,'clipped '+label.textContent)
+          // The skewed receipt's screen rectangles intersect even when
+          // the lettering doesn't. Compare its type before projection.
+          if (svg === invoice) {
+            const paper = invoice.querySelector('text').parentElement.getScreenCTM()
+            const transform = paper.inverse().multiply(label.getScreenCTM())
+            const {x,y,width,height} = label.getBBox()
+            const start = new DOMPoint(x,y).matrixTransform(transform)
+            const end = new DOMPoint(x+width,y+height).matrixTransform(transform)
+            const b = new DOMRect(start.x,start.y,end.x-start.x,end.y-start.y)
+            for (const a of local) check(b.x >= a.x+a.width-1 || a.x >= b.x+b.width-1 ||
+              b.y >= a.y+a.height-1 || a.y >= b.y+b.height-1,'overlapping invoice text '+label.textContent)
+            local.push(b)
+          }
+          record(box,label.textContent,svg === invoice ? svg : null)
+        }
+      }
+      for (const label of [invoice.querySelector('text:last-child'),stage.querySelector('.gold')])
+        check(getComputedStyle(label).fill === 'rgb(244, 183, 40)','missing gold')
+      for (const label of [invoice.querySelector('text:nth-last-child(2)'),payout.querySelector('.amount')])
+        check(getComputedStyle(label).fill !== 'rgb(244, 183, 40)','gold dollar or token')
+      checkRails(stage,[['invoice','store','buyer','invoice'],['pay','buyer','network','coin'],
+        ['find','network','checkout','read'],['allow','checkout','store','permission'],['page','store','buyer','page']],check)
+      checkRails(payout,[['settle','checkout','bank','token']],check)
+      const captions = svg => [...svg.querySelectorAll('.captions text')].map(t => t.textContent).join(' ')
+      check(captions(stage).includes('Buyer pays ZEC, DeegaLabs holds it'),'missing handoff')
+      for (const label of ['3 Zcash confirmations','2.00 tUSDT','demo token, no value','Shop’s account','BSC testnet'])
+        check(captions(payout).includes(label),'missing '+label)
+      check(find('.payout .status').checkVisibility({opacityProperty:true,visibilityProperty:true}),'hidden demo status')
+      const times = [...payout.querySelectorAll('[data-confirm]')].map(m => +m.dataset.confirm)
+      check(times.length === 3 && times.every((t,i) => t > (times[i-1] || 0)),'confirmation sequence')
+      // Compare the caption centres to the objects in floor coordinates,
+      // independent of the viewport scale. Allow room for the outer edges.
+      function aligned(label, object, tolerance = 12) {
+        const box = rect(label)
+        const anchor = object.getScreenCTM()
+        const unit = label.getScreenCTM().a
+        check(Math.abs(box.left+box.width/2-anchor.e) <= tolerance*unit &&
+          Math.abs(box.top+box.height/2-anchor.f) < 145*unit,'misplaced '+label.textContent)
+      }
+      const actors = ['buyer','store','network','checkout']
+      const labels = stage.querySelectorAll('.captions text')
+      actors.forEach((key,i) => aligned(labels[i],stage.querySelector('[data-node="'+key+'"]')))
+      const bank = payout.querySelector('[data-node=bank]')
+      for (const label of payout.querySelectorAll('.captions text')) {
+        if (/account|BSC testnet/.test(label.textContent)) {
+          aligned(label,bank)
+          check(rect(label).top > bank.getScreenCTM().f,'account label misplaced')
+        } else if (label.textContent === 'DeegaLabs') aligned(label,payout.querySelector('[data-node=checkout]'))
+        else if (/Zcash|confirmations/.test(label.textContent)) aligned(label,payout.querySelectorAll('[data-confirm]')[1],26)
+        else aligned(label,payout.querySelector('[data-rest=token]'),26)
+      }
+      if (script && !phone) {
+        for (const item of picker.slice(1).concat(picker[0])) {
+          item.click()
+          const live = find('#privacy [aria-live]').textContent
+          check(item.ariaPressed === 'true' && picker.filter(b => b.ariaPressed === 'true').length === 1,'viewer selection')
+          check(item === picker[0] ? live === 'Showing all viewers.' :
+            item.closest('tr').classList.contains('selected') && [...item.closest('tr').cells].every(c => live.includes(c.textContent)), 'viewer announcement')
+        }
+      }
+      if (phone && script) details.forEach((row,i) => row.open = i === 0)
+    }
+    if (!script) continue
+    const sale = find('#sale')
+    button.focus()
+    check(doc.activeElement === button && getComputedStyle(button).outlineStyle !== 'none','transport focus')
+    if (button.ariaLabel === 'Replay') button.click()
+    check(button.ariaLabel === 'Pause','play')
+    button.click()
+    const animations = sale.getAnimations({subtree:true})
+    const end = Math.max(...animations.map(a => a.effect.getComputedTiming().endTime))
+    check(end > 0 && end < 6000 && animations.every(a => a.playState === 'paused') && button.ariaLabel === 'Resume','pause or duration')
+    button.click()
+    check(button.ariaLabel === 'Pause' && animations.every(a => a.playState === 'running'),'resume')
+    const last = animations.find(a => a.effect.getComputedTiming().endTime === end)
+    const done = new Promise(resolve => last.addEventListener('finish',resolve,{once:true}))
+    animations.forEach(a => a.finish())
+    await done
+    check(button.ariaLabel === 'Replay' && !sale.getAnimations({subtree:true}).length,'did not finish')
+    button.setAttribute('aria-disabled','true')
+    button.click()
+    check(!sale.getAnimations({subtree:true}).length,'disabled replay started')
   }
 }
 
@@ -453,12 +693,13 @@ function checkLayout() {
   const cache = join(homedir(), '.cache/ms-playwright')
   const firefox = process.env.FIREFOX_BIN || (existsSync(cache) && readdirSync(cache)
     .filter(dir => /^firefox-\d+$/.test(dir)).map(dir => join(cache,dir,'firefox/firefox')).find(existsSync)) || 'firefox'
-  const temp = mkdtempSync(join(tmpdir(), 'home-check-'))
+  const temp = mkdtempSync(join(tmpdir(), 'site-check-'))
   try {
     const profile = join(temp, 'profile')
     mkdirSync(profile)
     writeFileSync(join(profile,'user.js'), [
       'user_pref("browser.dom.window.dump.enabled", true);',
+      'user_pref("ui.prefersReducedMotion", 0);',
       'user_pref("dom.allow_scripts_to_close_windows", true);',
       'user_pref("browser.startup.homepage_override.mstone", "ignore");',
       'user_pref("datareporting.policy.dataSubmissionEnabled", false);'
@@ -469,7 +710,10 @@ function checkLayout() {
       <iframe sandbox="allow-same-origin" src="index.html"></iframe>
       <iframe class="agent-frame" src="402/index.html"></iframe>
       <iframe class="agent-frame" sandbox="allow-same-origin" src="402/index.html"></iframe>
-      <script>onload = () => (${measureHome})().then(${measureAgent}).then(() => dump('LAYOUT OK\\n'),
+      <iframe class="pay-frame" scrolling="no" src="pay/index.html"></iframe>
+      <iframe class="pay-frame" scrolling="no" sandbox="allow-same-origin" src="pay/index.html"></iframe>
+      <script>${checkRails}
+      onload = () => (${measureHome})().then(${measureAgent}).then(${measurePay}).then(() => dump('LAYOUT OK\\n'),
         e => dump('LAYOUT FAIL ' + e.message + '\\n')).finally(() => window.close())</script>`)
     const log = join(temp, 'browser.log')
     const fd = openSync(log, 'w')
@@ -487,13 +731,15 @@ function checkLayout() {
   }
 }
 checkLayout()
+console.log('PASS  Firefox /pay rails, text, targets, visibility, controls and overflow with and without script at 1280, 1024, 768, 390 and 320')
 console.log('PASS  Firefox /402 routes, wall, text, targets and overflow with and without script at 1280, 1024, 768, 390 and 320')
-console.log('PASS  Firefox home widths, label sizes, gold and Technical view height at 1366, 1280, 768, 390 and 320')
+console.log('PASS  Firefox home widths, label sizes, gold and Technical view height at 1366, 1280, 1024, 768, 390 and 320')
 
-const renamed = { ...config, family: 'Linden', noindex: false }
+const renamed = { ...config, family: 'Linden', noindex: false, checkoutUrl:'https://example.invalid/checkout' }
 const nextNames = names(renamed)
 try {
   build(renamed)
+  assert(read('pay/index.html').includes('href="'+renamed.checkoutUrl+'">See the demo checkout</a>'))
   const originals = Object.values(names(config))
   const generated = files()
   for (const file of generated) {
