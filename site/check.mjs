@@ -41,7 +41,7 @@ for (const page of pages) {
   const src = (page.includes('/') ? '../' : '') + script
   assert.deepEqual(html.match(/<script\b[^>]*>[^]*?<\/script>/gi), [`<script defer src="${src}"></script>`])
   assert.equal(html.match(/<script\b/gi).length, 1)
-  assert.doesNotMatch(html, /product\s+default|receive\s+ZEC/i)
+  assert.doesNotMatch(html, /product\s+default|receive\s+ZEC|\bdaily limit\b|\breport\b|invoice code|\bsecure\b/i)
   const footer = html.split('<footer>')[1]
   for (const path of ['/#together', '/pay/#privacy']) assert(footer.includes(path + '"'))
   assert.doesNotMatch(html, /<(?:base|style|form|iframe|object|embed|audio|video|image)\b|\s(?:on\w+|style|srcset|ping|action|poster|background)\s*=|http-equiv="refresh"|\.dc\.html|{{/i)
@@ -125,6 +125,12 @@ assert.match(setup, /The saved address sits in the daemon's account\. A request 
 assert.match(setup, /id="setup"[^]*Required setup[^]*This holds only with this setup\. Use native Linux/)
 console.log('PASS  Static three-lane purchase, five visible attempts, account boundary, setup and evidence')
 const pay = read('pay/index.html')
+const option = pay.split('id="payment"')[1].split('</section>')[0]
+assert.equal(option.match(/<article\b/g)?.length, 1)
+assert.equal(pay.match(/The token has no value\./g)?.length, 1, 'Repeat token disclaimer')
+assert.doesNotMatch(pay, /the agent would pay/i)
+assert.match(pay, /Deployed[^]*Simulated[^]*Not built yet/)
+assert.match(read('docs/index.html'), /mock dollar token payouts in the hackathon demo/i)
 const sale = pay.split('id="sale"')[1].split('</section>')[0]
 assert(sale.includes('class="timeline"'), 'Missing invoice timeline')
 assert.match(sale, /Illustration[^]*No funds move\./)
@@ -142,7 +148,7 @@ assert.equal(payout.match(/<i><\/i>/g)?.length, 3)
 assert.match(sale, /after three Zcash confirmations/)
 assert.doesNotMatch(pay, /class="step"/)
 console.log('PASS  Static invoice stages, separate confirmation rail and replay')
-assert.match(pay, /Hackathon demo design[^]*DeegaLabs team would hold the ZEC[^]*mock dollar tokens on BSC testnet/)
+assert.match(option, /Hackathon demo design[^]*DeegaLabs team would hold the ZEC[^]*mock dollar tokens on BSC testnet/)
 assert.match(pay, /have not run together end to end/)
 const privacy = pay.split('id="privacy"')[1].split('</section>')[0]
 assert.match(privacy, /Who sees what/)
@@ -154,8 +160,8 @@ const labels = [...privacy.matchAll(/scope="row">([^<]+)<\/th>/g)].map(m => m[1]
 const choices = [...viewers.matchAll(/<button aria-pressed="(true|false)">([^<]+)<\/button>/g)]
 assert.deepEqual(choices.map(m => m[2]), ['All', ...labels])
 assert.deepEqual(choices.map(m => m[1]), ['true', ...labels.map(() => 'false')])
-assert.doesNotMatch(privacy.split('<table')[1], /\shidden\b/)
-console.log('PASS  Warnings, setup, demo payout, visibility table, checkout and two explorer links')
+assert.doesNotMatch(privacy.split('<table')[1].split('</table>')[0], /\shidden\b/)
+console.log('PASS  Warnings, setup, demo payout, viewer picker, visibility table, checkout and two explorer links')
 
 const main = read('index.html').split('<main id="content" tabindex="-1">')[1].split('</main>')[0]
 assert.doesNotMatch(main, /How the shop would be paid|Who sees what|id="(?:privacy|payment)"|<table role="table"|\bprivate\b/i)
@@ -194,7 +200,6 @@ assert.equal(payment[0][1], '7')
 assert.match(payment[0][2], /Zcash network<\/span>/)
 for (const page of [main, pay]) {
   assert.equal(page.match(/a short note sent with the payment/g)?.length, 1)
-  assert.doesNotMatch(page, /invoice code/i)
 }
 assert.equal(player.match(/<button aria-label=/g).length, 5)
 assert.equal(player.match(/aria-current="step"/g).length, 1)

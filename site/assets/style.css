@@ -650,3 +650,9 @@ button[aria-disabled=true] { color: var(--muted); border-color: var(--line); cur
   #privacy tbody:has(.selected) tr:not(.selected) { display: none; }
   #privacy tbody tr.selected { margin: 0; }
 }
+
+.settlement .stack { gap: .75rem; }
+@media (width >= 46rem) {
+  .settlement { display: grid; grid-template-columns: 1fr 2fr; gap: var(--inset); align-items: center; }
+  .settlement > :last-child { border-left: 1px solid var(--line); padding-left: var(--inset); }
+}

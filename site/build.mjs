@@ -43,7 +43,6 @@ export function build(settings = config) {
     agentAudience: 'For agent owners',
     shopAudience: 'For shops',
     definition: 'An agent is an AI program that shops for you.',
-    refunds: 'There are no refunds.',
     testnet: 'Testnet only.',
     worth: 'The token has no value.',
     comparisonTitle: 'Alone or together',
@@ -63,9 +62,7 @@ export function build(settings = config) {
     readKey: 'Read the spending key',
     visibility: 'The seller sees the request.',
     shieldAmount: 'Shielding hides the amount from public view.',
-    shield: 'A shielded payment hides the buyer’s address, amount and memo from public view.',
     identity: 'The shielded payment hides the buyer’s Zcash address and balance.',
-    match: 'Anyone with the invoice key, the ID the contract stores for that invoice, could find the exact payout.',
     contracts: contracts.map(([label, address]) => link('https://testnet.bscscan.com/address/'+address,
       label+' ↗<code>'+address+'</code>')).join('\n')
   }
