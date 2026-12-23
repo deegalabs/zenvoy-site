@@ -1,7 +1,5 @@
 {
   "family": "Zenvoy",
-  "agentName": "{family}402",
-  "shopName": "{family} Pay",
   "baseUrl": "",
   "checkoutUrl": null,
   "noindex": true

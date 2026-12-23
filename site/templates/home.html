@@ -1,11 +1,16 @@
 <div class="headline">
   <h1>Shielded Zcash payments</h1>
   <p>Watch an agent buy a page from a shop under rules you set.</p>
+  <div class="actions">
+    <a class="watch" href="#purchase">Watch one purchase</a>
+    <a href="{{shopUrl}}">I run a shop</a>
+    <a href="{{agentUrl}}">I run an agent</a>
+  </div>
 </div>
-<section id="purchase" aria-label="Page purchase">
+<section id="purchase" aria-label="Page purchase" tabindex="-1">
   {{objects}}
-  <div class="stage">
-    <div class="viewport">{{world}}</div>
+  <div class="stage">{{world}}</div>
+  <div class="controls" hidden>
     <button class="transport" aria-label="Replay" hidden>
       <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="2">
         <path class="again" d="M3 9a7 7 0 1 1 1 5M3 3v6h6"/>
@@ -13,44 +18,48 @@
         <path class="resume" d="M5 3l11 7-11 7Z" fill="currentColor"/>
       </svg>
     </button>
-  </div>
-  <div class="controls" hidden>
     <p class="readout" aria-live="polite" aria-atomic="true"><strong></strong> <span></span></p>
     <div class="beats" role="group" aria-label="Replay a beat">{{buttons}}</div>
-    <button class="alternative" role="switch" aria-checked="false">What if the address is wrong?</button>
+    <div class="switches">
+      <button class="alternative" role="switch" aria-checked="false">What if the address is wrong?</button>
+      <button class="technical" role="switch" aria-checked="false">Technical view</button>
+    </div>
   </div>
   <p class="stop" hidden>{{stop}}</p>
+  <dl class="legend">{{legend}}</dl>
   <ol id="steps" aria-label="Purchase steps">{{rows}}</ol>
 </section>
 <div class="products grid">
-  <article>
+  <a href="{{agentUrl}}">
     <div class="art">{{device}}</div>
     <p class="kicker">{{agentAudience}}</p>
-    <h2><a href="{{agentUrl}}">{{agent}}</a></h2>
+    <h2>{{agent}}</h2>
     <p>Your agent’s wallet checks your rules before paying for a page.</p>
     <span class="status">{{early}} · No public release</span>
-  </article>
-  <article>
+    <span class="cue">See {{agent}}</span>
+  </a>
+  <a href="{{shopUrl}}">
     <div class="art">{{receipt}}</div>
     <p class="kicker">{{shopAudience}}</p>
-    <h2><a href="{{shopUrl}}"><span>{{shopHeading}}</span></a></h2>
-    <p>Your shop would issue invoices and check payments before delivering pages.</p>
-    <span class="status">{{stage}}</span>
-  </article>
+    <h2>{{shop}}</h2>
+    <p>Accept shielded Zcash at your shop. The payment itself stays off the public ledger.</p>
+    <span class="status">TESTNET DEMO, IN DEVELOPMENT</span>
+    <span class="cue">See {{shop}}</span>
+  </a>
 </div>
-<section id="together">
-  <h2>{{comparisonTitle}}</h2>
-  <div class="comparison" hidden>
-    <div role="group" aria-label="Products">{{options}}</div>
-    <p aria-live="polite"></p>
-    {{mini}}
+<section id="audience">
+  <h2>{{audienceTitle}}</h2>
+  <div>
+    <p>Sellers of reports, data, news and APIs, and people who run agents.</p>
+    <p>On a public ledger, anyone can read who paid whom and how much.</p>
   </div>
-  <table class="matrix">
-    <thead><tr><th scope="col">Tools</th>{{laneLabels}}</tr></thead>
-    <tbody>{{matrix}}</tbody>
-  </table>
 </section>
-<section id="status" aria-label="Status">
-  <strong>{{testnet}} {{warning}}</strong>
-  <span>{{together}}</span>
+<section id="limits">
+  <h2>Limits</h2>
+  <ul>
+    <li>{{testnet}}</li>
+    <li>In the January demo, the DeegaLabs team would hold the test ZEC and pay the shop from its own test dollars.</li>
+    <li>The payout to the shop would be public on BNB Chain testnet.</li>
+    <li>{{together}}</li>
+  </ul>
 </section>

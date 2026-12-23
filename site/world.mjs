@@ -1,32 +1,31 @@
-// Coordinates are in floor units. Each object has an anchor, scale and label baseline.
+// Anchors, object scale and caption baselines in floor coordinates.
 const wide = {
-  size: [1280, 450],
+  size: [1280, 488],
   nodes: {
-    buyer: [122, 258, .82, 122, 370],
-    wallet: [365, 130, 1.12, 365, 259],
-    store: [712, 103, .89, 712, 217],
-    checkout: [1084, 128, 1.17, 1093, 239],
-    network: [641, 307, 1.10, 641, 424],
-    bank: [946, 360, .65, 1120, 354]
+    buyer: [129, 247, .96, 129, 372],
+    wallet: [351, 140, 1.2, 351, 284],
+    store: [770, 120, .95, 775, 242],
+    checkout: [1062, 133, 1.22, 1062, 249],
+    network: [581, 331, 1.08, 581, 449],
+    bank: [873, 396, .82, 1108, 365]
   },
-  bends: { ask: [[535, 32]], charge: [[880, 200]],
-    find: [[800, 315]], settle: [[1223, 208], [1223, 240], [1015, 360]] },
-  pins: [[217,203],[886,198],[216,119],[508,226],[914,241],[1153,280]],
-  http: [566,129], check: [316,310], demo: [1116,401]
+  bends: { ask: [[555, 33]], charge: [[910, 208]],
+    find: [[824, 331]], settle: [[1223, 226], [1223, 319], [1006, 319]] },
+  check: [296, 347], demo: [1108, 441]
 }
 const phone = {
-  size: [390, 670],
+  size: [390, 705],
   nodes: {
-    buyer: [83, 67, .57, 214, 40],
-    wallet: [273, 168, .78, 283, 260],
-    store: [83, 287, .67, 79, 368],
-    checkout: [289, 358, .86, 285, 447],
-    network: [101, 462, .84, 105, 555],
-    bank: [297, 611, .63, 134, 613]
+    buyer: [80, 86, .72, 80, 181],
+    wallet: [285, 95, .9, 285, 204],
+    store: [78, 303, .74, 81, 399],
+    checkout: [291, 310, .84, 281, 408],
+    network: [93, 509, .89, 93, 613],
+    bank: [294, 521, .8, 294, 613]
   },
-  bends: { ask: [[112,237]], pay: [[177,224],[177,418]], settle: [[368,412],[368,566]] },
-  pins: [[160,108],[156,312],[178,159],[177,365],[200,407],[368,521]],
-  http: [90,173], check: [26,145], demo: [151,654]
+  bends: { ask: [[163, 218]], pay: [[177, 159], [177, 421]],
+    find: [[202, 360], [191, 428], [169, 469]], settle: [[371, 369], [371, 470]] },
+  check: [145, 251], demo: [294, 676]
 }
 
 const icon = (id, transform = '') => `<use href="#${id}" transform="${transform}"/>`
@@ -42,15 +41,15 @@ function model(key) {
     network: icon('vault') + `<g transform="translate(0 -22)"><g class="door">${icon('lid','translate(0 22)')}</g></g>`,
     bank: icon('account')
   }
-  return shadow + pieces[key]
+  return shadow + '<ellipse class="glow" rx="157" ry="118" fill="url(#spot)"/>' + pieces[key]
 }
 const decks = {
   request: ['buyer','wallet'], ask: ['wallet','store'], charge: ['store','checkout'],
-  pay: ['wallet','network'], find: ['checkout','network'], settle: ['checkout','bank']
+  find: ['checkout','network'], settle: ['checkout','bank'], pay: ['wallet','network']
 }
-export function world(actors, rules, demo, price) {
-  function draw(layout, mini = false) {
-    const {size, nodes, bends, pins, http, check} = layout
+export function world(actors, rules, demo) {
+  function draw(layout) {
+    const {size, nodes, bends, check} = layout
     const narrow = layout === phone
     const tracks = Object.entries(decks).map(([id, [from,to]]) => {
       const points = [nodes[from], ...bends[id] || [], nodes[to]].map(p => p.slice(0,2).join(',')).join(' ')
@@ -60,39 +59,47 @@ export function world(actors, rules, demo, price) {
     const objects = Object.entries(nodes).map(([key, [x,y,s]]) =>
       group([x,y], `<g transform="scale(${s})">${model(key)}</g>`,`data-node="${key}"`)).join('')
     const labels = Object.entries(nodes).map(([key, [,,,x,y]]) => {
-      const [title,tech] = actors[key]
-      const tag = narrow && key === 'checkout' ? tech.replace(', ', ',</text><text y="34">') :
-        narrow && key === 'network' ? tech.replace(', ', ',</text><text y="34">') : tech
+      const [title,plain,tech] = actors[key]
+      // Use deliberate line breaks on the narrow floor, with the same baseline in both modes.
+      function caption(text, mode) {
+        const wrap = narrow || key === 'bank' || key === 'checkout'
+        const lines = wrap && text.length > 20 ? text.split(/ (?=for the shop|stay hidden|Halo 2 proof|cannot spend|mock dollar)/) : [text]
+        return group([0,0], lines.map((line,i) => `<text y="${22+i*(narrow ? 18 : 21)}">${line}</text>`).join(''), `class="${mode}"`)
+      }
       return group([x,y], `<text class="object-name">${title}</text>` +
-        (tech ? `<g data-tag="${key}"><text y="18">${tag}</text></g>` : ''), `class="label-${key}"`)
+        caption(plain,'plain') + caption(tech,'technical'), `class="label-${key}"`)
     }).join('')
+    const tag = narrow ? demo.replace(', ', ',</text><text y="18">') : demo
+    const coin = icon('coin',narrow ? 'scale(.76)' : '')
     const cargo = {
       request: '<path d="M-16-6L0-15 16-6V5L0 15-16 5Z" fill="url(#ceramic)" stroke="white"/><path d="M-16-6L0 4 16-6M0 4V15" stroke="#657589"/>',
       invoice: icon('receipt','scale(.25) translate(-160 -130)'),
-      price: `<rect x="-68" y="-16" width="136" height="32" rx="6" fill="#f5f7fe"/><text y="5">${price}</text>`,
-      coin: icon('coin'),
+      price: '<rect x="-20" y="-14" width="40" height="28" rx="4" fill="url(#ceramic)" stroke="white"/><path d="M-19-11L0 2 19-11" stroke="#354356" stroke-width="3"/>',
+      coin,
       search: '<circle r="17" stroke="#f6faff" stroke-width="3" fill="#202838"/><path d="M12 12l12 12" stroke="white" stroke-width="5"/>',
       page: icon('page'),
       token: '<circle r="21" fill="#acd6ff" stroke="#e4f2ff" stroke-width="3"/><text y="9">$</text>'
     }
-    const movable = Object.entries(cargo).map(([key,shape]) => `<g data-piece="${key}">${shape}</g>`).join('')
-    const markers = pins.map((p,i) => group(p, `<circle r="12"/><text y="4.5">${i+1}</text>`, `class="pin" data-pin="${i}"`)).join('')
-    const notes = (narrow ? [[80,170], [107,224], [127,163], [233,524], [276,492], [285,553]] :
-      [[212,177], [897,161], [210,92], [489,273], [849,242], [1197,310]])
-      .map((p,i) => group(p, `<text>${['Request','Invoice','Rules','Zcash (ZEC)','Verify','Mock dollar'][i]}</text>`, `class="note-${i}"`)).join('')
-    const checks = rules.map(([rule],i) => group(narrow ? [0,i*22] : [0,i*24],
+    // The still frame keeps the coin on the central segment of its route.
+    const [a,b] = bends.pay || [nodes.wallet,nodes.network]
+    const still = group([(a[0]+b[0])/2,(a[1]+b[1])/2], coin, 'class="still"')
+    const movable = Object.entries(cargo).map(([key,shape]) => {
+      const small = narrow && ['search','token'].includes(key)
+      return `<g data-piece="${key}">${small ? `<g transform="scale(.68)">${shape}</g>` : shape}</g>`
+    }).join('')
+    const [[x1,y1],[x2,y2]] = bends.settle
+    const confirmations = [1,2,3].map(n => `<circle cx="${x1+(x2-x1)*n/4}" cy="${y1+(y2-y1)*n/4}" r="6"/>`).join('')
+    const checks = rules.map(([rule],i) => group([0,i*24],
       `<circle r="8"/><path class="tick" d="M-4 0l3 3 5-6"/><path class="deny" d="M-3-3l6 6m0-6-6 6"/><text x="15" y="5">${rule}</text>`, 'class="rule"')).join('')
-    return `<svg aria-hidden="true" fill="none" class="world ${mini ? 'mini' : narrow ? 'phone' : 'wide'}" viewBox="0 0 ${size.join(' ')}">
-      <g class="camera"><g class="tracks">${tracks}</g>${objects}
-      ${mini ? '' : `<g class="captions">${labels}
-        ${group(http,'<text>HTTP 402, x402 v2</text>', 'data-tag="http"')}
-        <g class="notes">${notes}</g>
-        ${group(layout.demo,`<text>${demo}</text>`, 'class="demo"')}
-        ${group(narrow ? [78,161] : [122,410],'<text>Page received</text>', 'class="received"')}
-      </g>${markers}${group(check,checks,'class="checks"')}
-      ${group(narrow ? [274,521] : [1040,304],[-24,0,24].map(x => `<circle cx="${x}" r="7"/>`).join(''),'class="confirm"')}
-      ${movable}`}
-      </g></svg>`
+    return `<svg aria-hidden="true" fill="none" class="world ${narrow ? 'phone' : 'wide'}" viewBox="0 0 ${size.join(' ')}">
+      <g class="tracks">${tracks}</g>${objects}
+      <g class="captions">${labels}
+        ${group(layout.demo,`<text>${tag}</text>`, 'class="demo"')}
+      </g>
+      ${group(check,(narrow ? '<rect x="-21" y="-20" width="142" height="112" rx="14" fill="#121922" stroke="#516176"/>' : '') + checks,'class="checks"')}
+      <g class="confirm">${confirmations}</g>
+      ${still}${movable}
+    </svg>`
   }
-  return { world: draw(wide) + draw(phone), mini: draw(wide,true) }
+  return draw(wide) + draw(phone)
 }

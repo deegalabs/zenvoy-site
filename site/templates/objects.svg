@@ -14,6 +14,10 @@
   <radialGradient id="glass" cx=".25" cy=".06" r=".98">
     <stop stop-color="#424e61"/><stop offset=".67" stop-color="#101621"/><stop offset="1" stop-color="#030509"/>
   </radialGradient>
+  <radialGradient id="spot">
+    <stop stop-color="#b3daff" stop-opacity=".56"/>
+    <stop offset="1" stop-color="#8ebfff" stop-opacity="0"/>
+  </radialGradient>
   <radialGradient id="contact"><stop stop-color="#010206"/><stop offset=".55" stop-color="#010208" stop-opacity=".8"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
   <ellipse id="shadow" rx="135" ry="65" fill="url(#contact)"/>
   <g id="base" stroke="#717e92" stroke-width=".9">

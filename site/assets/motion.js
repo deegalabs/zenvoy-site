@@ -26,12 +26,13 @@ function purchase(player) {
   const steps = all('#steps li')
   const buttons = all('.beats button')
   const toggle = find('.alternative')
+  const technical = find('.switches .technical')
   const transport = find('.transport')
   const check = steps.findIndex(row => row.dataset.kind === 'checks')
   const paid = steps.findIndex(row => row.dataset.cargo === 'stamp')
   const delivered = steps.findIndex(row => row.dataset.cargo === 'confirm')
   const last = () => toggle.ariaChecked === 'true' ? check : steps.length - 1
-  let animations = [], paused = false, camera = 0, cancelStart
+  let animations = [], paused = false, cancelStart
 
   function clear() {
     cancelStart?.()
@@ -52,8 +53,6 @@ function purchase(player) {
     const row = steps[i].dataset
     const refused = i === check && i === last()
     const complete = finished && i === steps.length - 1
-    const pin = i >= delivered ? 5 : +row.scene
-    player.classList.toggle('live', !finished)
     player.classList.toggle('complete', complete)
     player.classList.toggle('checking', i === check)
     player.classList.toggle('stamped', i >= paid)
@@ -65,14 +64,13 @@ function purchase(player) {
       const lit = steps.slice(0,i + 1).some(({dataset:d}) => d.from === from && d.to === to)
       track.classList.toggle('on', lit)
     })
-    all('.world [data-tag]').forEach(tag => tag.classList.toggle('on', tag.dataset.tag === row.tag))
-    all('[data-pin]').forEach(marker => marker.classList.toggle('on', +marker.dataset.pin <= pin))
+    all('[data-node]').forEach(node => node.classList.toggle('active', !finished && node.dataset.node === row.to))
     buttons.forEach((button,index) => {
       button.disabled = index > +steps[last()].dataset.scene
       if (index === +row.scene) button.setAttribute('aria-current', 'step')
       else button.removeAttribute('aria-current')
     })
-    const caption = refused ? find('.stop').textContent : complete ? find('.received').textContent : row.caption
+    const caption = refused ? find('.stop').textContent : complete ? 'Page received.' : row.caption
     if (find('.readout span').textContent !== caption) {
       find('.readout strong').textContent = steps[i].querySelector('b').textContent
       find('.readout span').textContent = caption
@@ -85,7 +83,8 @@ function purchase(player) {
     const pick = selector => svg.querySelector(selector)
     const fade = [{opacity:0},{opacity:1}]
     if (cargo === 'checks') {
-      for (const [layer,rise] of [['.core',18],['.cover',42]]) {
+      const lift = svg.classList.contains('phone') ? 12 : 22
+      for (const [layer,rise] of [['.core',lift/2],['.cover',lift]]) {
         animate(pick(layer), [{transform:'none'}, ...[.2,.8].map(offset =>
           ({offset,transform:`translateY(-${rise}px)`})), {transform:'none'}])
       }
@@ -106,16 +105,16 @@ function purchase(player) {
     const points = Array.from(route.querySelector('polyline').points)
     if (route.dataset.from !== from) points.reverse()
     const gold = cargo === 'coin'
-    const frames = points.map(({x,y},i) => {
-      if (!i && cargo === 'page' && from === 'store') {
-        const scale = svg.classList.contains('phone') ? .67 : .89
-        x += scale*40
-        y += scale*13
-      }
-      if (gold) y -= i === points.length-1 ? 23 : 12
-      return {transform:`translate(${x}px,${y}px)`,offset:i/(points.length-1)*(gold ? .71 : 1)}
-    })
-    if (gold) frames.push({transform:frames.at(-1).transform+' translateY(12px) scale(.08)',offset:.9})
+    // Keep the piece centred on the rail, even across unequal segments.
+    const distances = [0]
+    for (const [i,p] of points.entries()) {
+      if (i) distances.push(distances[i-1] + Math.hypot(p.x-points[i-1].x,p.y-points[i-1].y))
+    }
+    const frames = points.map(({x,y},i) => ({
+      transform:`translate(${x}px,${y}px)`,
+      offset:distances[i]/distances.at(-1)*(gold ? .71 : 1)
+    }))
+    if (gold) frames.push({transform:frames.at(-1).transform+' scale(.08)',offset:.9})
     animate(piece,frames)
     animate(piece,[{opacity:0},{opacity:1,offset:.1},{opacity:1,offset:gold ? .8 : .91},{opacity:0,offset:gold ? .9 : 1}])
   }
@@ -134,13 +133,8 @@ function purchase(player) {
       animations.push(el.animate(frames,{delay:delay*duration,duration:length*duration,
         fill:'both',easing:'cubic-bezier(.36,0,.28,1)'}))
     }
-    animate(find('.viewport'),[{opacity:1},{opacity:1}])
+    animate(find('.stage'),[{opacity:1},{opacity:1}])
     for (const svg of all('.world')) move(svg,row,animate)
-    const target = ({buyer:0,wallet:0,http:55,checkout:151,network:227,bank:280})[row.tag]
-    if (i === 0) camera = 0
-    const pan = y => ({transform:`translateY(-${y}px)`})
-    animate(find('.phone .camera'),[pan(camera),pan(target)],0,.7)
-    camera = target
     animations[0].onfinish = () => {
       if (i < until) play(i+1,until)
       else {
@@ -151,6 +145,10 @@ function purchase(player) {
     }
     sync()
   }
+  technical.addEventListener('click', () => {
+    technical.ariaChecked = String(player.classList.toggle('detailed'))
+  })
+  document.querySelector('.watch').addEventListener('click', () => play())
   transport.addEventListener('click', () => {
     if (!animations.length) return play()
     paused = !paused
@@ -177,27 +175,11 @@ function purchase(player) {
   if (reduced.matches) show(last(),true)
   else {
     show(0)
-    cancelStart = onceVisible(find('.viewport'), () => play())
+    cancelStart = onceVisible(find('.stage'), () => play())
   }
 }
 const player = document.querySelector('#purchase')
 if (player) purchase(player)
-
-const comparison = document.querySelector('.comparison')
-if (comparison) {
-  const buttons = comparison.querySelectorAll('button')
-  choices(buttons, button => {
-    comparison.querySelector('p').textContent = button.dataset.copy
-    const off = button.dataset.off.split(' ')
-    comparison.querySelectorAll('[data-node],[data-route]').forEach(part => {
-      const {node,from,to} = part.dataset
-      part.classList.toggle('off', [node,from,to].some(id => off.includes(id)))
-    })
-  })
-  buttons[buttons.length-1].click()
-  comparison.hidden = false
-  document.querySelector('.matrix').hidden = true
-}
 
 for (const scene of document.querySelectorAll('.timeline')) {
   const replay = scene.querySelector('button')

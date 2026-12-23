@@ -1,18 +1,56 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { homedir, tmpdir } from 'node:os'
+import { pathToFileURL } from 'node:url'
+import {
+  closeSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync,
+  readdirSync, readFileSync, rmSync, statSync, writeFileSync
+} from 'node:fs'
 import { join, posix } from 'node:path'
 import { build, config, dist, names } from './build.mjs'
 
 const files = () => readdirSync(dist, { recursive: true })
   .filter(path => statSync(join(dist, path)).isFile())
 const read = path => readFileSync(join(dist, path), 'utf8')
-const banned = /quantum|trustless|anonymous/i
+const banned = /quantum|trustless|anonymous|untraceable|unhackable|production-ready|without showing who they are|—/i
 const explorer = /^https:\/\/testnet\.bscscan\.com\/address\/0x[\da-f]{40}$/i
 const robotTag = '<meta name="robots" content="noindex">'
 const explorers = new Set()
 let links = 0
 
+function checkNames(html, settings) {
+  assert.doesNotMatch(html, /<title\b[^>]*>[^]*?(?:<|&lt;)(?:t?span)\b[^]*?<\/title>/i, 'Markup in title')
+  assert.doesNotMatch(html, /\s[\w:-]+\s*=\s*(?:"[^"]*|'[^']*)(?:<|&lt;)t?span\b/i, 'Markup in attribute')
+  for (const [,code] of html.matchAll(/<code\b[^>]*>([^]*?)<\/code>/gi)) {
+    assert.doesNotMatch(code, /(?:<|&lt;)t?span\b/i, 'Markup in code')
+  }
+  // Remove only correctly joined, gold names, then look through any
+  // intervening inline tags for a spaced or unstyled occurrence.
+  const family = RegExp.escape(names(settings, 'html').family)
+  const body = html.split('<body')[1].replace(/<code\b[^>]*>[^]*?<\/code>/gi,'')
+    .replace(new RegExp(family + '<(t?span) class="gold">(402|Pay)</\\1>', 'g'), '#')
+    .replace(/<[^>]*>/g,'').replace(/&nbsp;|&#(?:32|160|xA0);/gi,' ')
+  assert.doesNotMatch(body, new RegExp(family + '\\s*(402|Pay)'), 'Spaced or unstyled name')
+}
+
+const facts = [
+  'Testnet only.',
+  'In the January demo, the DeegaLabs team would hold the test ZEC and pay the shop from its own test dollars.',
+  'The payout to the shop would be public on BNB Chain testnet.',
+  'The two products have not run together end to end.'
+]
+function checkLimits(html) {
+  const words = section => section.replace(/<[^>]*>/g,'').replace(/\s+/g,' ')
+  const limits = html.match(/<section id="limits">[^]*?<\/section>/)?.[0]
+  assert(limits, 'Missing Limits')
+  for (const fact of facts) {
+    assert(words(limits).includes(fact), 'Missing fact: '+fact)
+    assert.equal(words(html).split(fact).length, 2, 'Repeated fact: '+fact)
+  }
+}
+
 build()
+checkLimits(read('index.html'))
 const output = files()
 const pages = output.filter(path => path.endsWith('.html'))
 assert.deepEqual(pages.sort(), ['402/index.html','404.html','docs/index.html','index.html','pay/index.html'])
@@ -28,6 +66,7 @@ for (const name of Object.values(names(config))) assert(!motion.includes(name))
 const ids = new Map()
 for (const page of pages) {
   const html = read(page)
+  checkNames(html, config)
   const list = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1])
   assert.equal(list.length, new Set(list).size, 'Duplicate ID in ' + page)
   ids.set(page, new Set(list))
@@ -48,12 +87,13 @@ for (const page of pages) {
   assert.doesNotMatch(html, /product\s+default|receive\s+ZEC|\bdaily limit\b|\breport\b|invoice code|\bsecure\b/i)
   const footer = html.split('<footer>')[1].split('</footer>')[0]
   const plain = footer.replace(/<[^>]*>/g,'').replace(/\s+/g,' ')
+  if (page !== 'index.html') assert(plain.includes('Testnet only.'))
   for (const text of ['Your agent asks. Your rules decide.', 'Products','Understand','Status',
-    'Testnet only. Not audited by a third party. Do not use real funds.', 'by DeegaLabs', 'Back to top']) {
+    'Not audited by a third party. Do not use real funds.', 'by DeegaLabs', 'Back to top']) {
     assert(plain.includes(text), page+' footer: '+text)
   }
   assert.doesNotMatch(footer, /mailto:|github|\b20\d\d\b/i)
-  for (const path of ['/402/','/pay/','/#together', '/pay/#privacy','/402/#isolation','/docs/','#top']) assert(footer.includes(path + '"'))
+  for (const path of ['/402/','/pay/','/#audience', '/pay/#privacy','/402/#isolation','/docs/','#top']) assert(footer.includes(path + '"'))
   assert.doesNotMatch(html, /<(?:base|style|form|iframe|object|embed|audio|video|image)\b|\s(?:on\w+|style|srcset|ping|action|poster|background)\s*=|http-equiv="refresh"|\.dc\.html|{{/i)
 }
 
@@ -92,7 +132,7 @@ for (const path of output.filter(file => /\.(css|html)$/.test(file))) {
 assert.equal(explorers.size, 2)
 assert.equal(read('pay/index.html').includes('See the demo checkout'), config.checkoutUrl !== null)
 console.log(`PASS  ${pages.length} pages, ${links} links, IDs, anchors, headings, local resources, CSP and indexing`)
-for (const [page, stage] of [['index.html', /Pre-alpha[^]*In development/], ['402/index.html',/Pre-alpha/], ['pay/index.html',/In development/]]) {
+for (const [page, stage] of [['index.html', /Pre-alpha[^]*TESTNET DEMO, IN DEVELOPMENT/], ['402/index.html',/Pre-alpha/], ['pay/index.html',/In development/]]) {
   const html = read(page)
   for (const phrase of [stage,/Testnet only/,/Not audited by a third party/,/Do not use real funds/]) {
     assert.match(html, phrase)
@@ -166,8 +206,8 @@ assert.equal(privacy.match(/scope="row"/g).length, 7)
 assert.equal(privacy.match(/role="cell"/g).length, 21)
 const viewers = privacy.match(/<div class="viewers"[^>]* hidden>([^]*?)<\/div>/)?.[1]
 assert(viewers, 'Missing progressively enhanced viewer picker')
-const labels = [...privacy.matchAll(/scope="row">([^<]+)<\/th>/g)].map(m => m[1])
-const choices = [...viewers.matchAll(/<button aria-pressed="(true|false)">([^<]+)<\/button>/g)]
+const labels = [...privacy.matchAll(/scope="row">(.*?)<\/th>/g)].map(m => m[1])
+const choices = [...viewers.matchAll(/<button aria-pressed="(true|false)">(.*?)<\/button>/g)]
 assert.deepEqual(choices.map(m => m[2]), ['All', ...labels])
 assert.deepEqual(choices.map(m => m[1]), ['true', ...labels.map(() => 'false')])
 assert.doesNotMatch(privacy.split('<table')[1].split('</table>')[0], /\shidden\b/)
@@ -178,15 +218,14 @@ const player = home.match(/<section id="purchase"[^>]*>[^]*?<\/section>/)?.[0]
 assert(player)
 const css = read('assets/style.css')
 assert.doesNotMatch(home, /Illustration|data-(?:prev|next|play)\b|>\s*(?:Previous|Play|Next)\s*<|aria-label="(?:Previous|Play|Next)"/i)
-assert.equal(home.split('The two products have not run together end to end.').length, 2)
-assert.doesNotMatch(player, /have not run together/)
-assert.match(home, /id="status"[^]*have not run together end to end\.<\/span>/)
+assert.match(home, /Watch one purchase[^]*I run a shop[^]*I run an agent[^]*id="purchase"[^]*class="products grid"[^]*id="audience"[^]*id="limits"/)
+assert.match(player, /role="switch" aria-checked="false">Technical view/)
 assert.match(player, /role="switch" aria-checked="false">What if the address is wrong\?/)
 assert.match(player, /Stops here\. Nothing leaves the wallet\./)
 assert.match(player, /aria-live="polite"/)
 const beats = ['Ask','Charge','Check','Pay','Deliver']
 assert.deepEqual([...player.matchAll(/<button>(\w+)<\/button>/g)].map(m => m[1]), beats)
-assert.equal(player.match(/<button\b/g).length, 7)
+assert.equal(player.match(/<button\b/g).length, 8)
 const list = player.match(/<ol id="steps"[^>]*>([^]*?)<\/ol>/)?.[1]
 assert(list)
 const rows = [...list.matchAll(/<li ([^>]+)>\s*<b>(\w+)<\/b> <span>([^]*?)<\/span><\/li>/g)]
@@ -227,8 +266,10 @@ for (const form of ['wide','phone']) {
   }
   assert.equal(svg.match(/data-piece="coin"/g)?.length,1)
   for (const tag of ['MCP or SDK','Rust daemon','HTTP 402, x402 v2','Zcash Ironwood, Halo 2 proof',
-    'viewing key, cannot spend','Settlement contract','January demo, being built']) {
-    assert(svg.replaceAll('</text><text y="34">',' ').includes(tag), 'Missing tag '+tag)
+    'viewing key, cannot spend','Settlement contract, mock dollar','January demo, being built',
+    "the agent's wallet",'buys for its owner','Pay first','sender and amount stay hidden',
+    'confirms the payment for the shop','BNB Chain testnet','test dollars for the shop']) {
+    assert(svg.replace(/<\/text><text y="\d+">/g,' ').includes(tag), 'Missing tag '+tag)
   }
 }
 // Require both the playback boundary and independent CSS suppression of every payment cue.
@@ -239,16 +280,99 @@ assert.match(motion,/if \(i < until\) play\(i\+1,until\)/)
 assert.match(motion,/button\.disabled = index > \+steps\[last\(\)\]\.dataset\.scene/)
 assert.match(motion,/toggle\.addEventListener\('click'[^]*classList.toggle\('wrong'\)[^]*toggle.ariaChecked = String\(wrong\)[^]*play\(\)/)
 const suppressed = css.match(/\.wrong :is\(([^)]+)\) \{ display: none !important; \}/)?.[1].split(',')
-for (const cue of ['[data-piece=coin]','[data-route=pay] .lit-rail','.note-3','[data-pin="3"]','.paid','[data-piece=token]']) {
+for (const cue of ['[data-piece=coin]','[data-route=pay] .lit-rail','.still','.paid','[data-piece=token]']) {
   assert(suppressed?.includes(cue), 'Refusal must hide '+cue)
 }
 assert.match(css,/\[data-route=pay\] \.lit-rail \{ stroke: var\(--g\)/)
-assert.match(home, /class="comparison" hidden[^]*class="matrix"/)
-assert.equal(home.match(/data-off=/g)?.length,3)
-assert.equal(home.match(/class="dot(?: lit)?"/g)?.length,15)
-console.log(`PASS  ${duration} ms, five beats, two layouts, network endpoint, refusal, separate demo and fallback table`)
+console.log(`PASS  ${duration} ms, five beats, two layouts, network endpoint, refusal, both label sets and Limits`)
 
-const renamed = { ...config, family: 'Linden', agentName: 'Birch Runner', shopName: 'Willow Store', noindex: false }
+// Run in a temporary local Firefox profile. The iframe renders the actual
+// generated page and its CSP, fonts and script at each viewport size.
+async function measureHome() {
+  const [frame, fallback] = document.querySelectorAll('iframe')
+  const doc = frame.contentDocument
+  const find = selector => doc.querySelector(selector)
+  const check = (pass, message) => {
+    if (!pass) throw Error(frame.width + 'px ' + message)
+  }
+  await Promise.all([doc.fonts.ready, fallback.contentDocument.fonts.ready])
+  const toggle = find('button.technical')
+  check(toggle.offsetHeight, 'technical switch missing')
+  for (const [width,height] of [[1366,650],[1280,900],[768,1024],[390,844],[320,720]]) {
+    for (const viewport of [frame, fallback]) {
+      viewport.width = width
+      viewport.height = height
+      viewport.getBoundingClientRect()
+    }
+    const staticDoc = fallback.contentDocument
+    check(!staticDoc.querySelector('.ready') && staticDoc.querySelector('.legend').offsetHeight, 'missing fallback labels')
+    check(staticDoc.documentElement.scrollWidth <= width, 'no-script home overflows')
+    const heights = () => ['body','#purchase','.stage','.controls'].map(sel => find(sel).getBoundingClientRect().height)
+    const before = heights()
+    for (const detailed of [false,true]) {
+      check(toggle.ariaChecked === String(detailed), 'switch state')
+      check(doc.documentElement.scrollWidth <= width, 'home overflows')
+      check(heights().every((h,i) => h === before[i]), 'technical switch changed layout height')
+      const svg = find(width < 768 ? '.phone' : '.wide')
+      const bounds = svg.getBoundingClientRect()
+      check(bounds.width > 0, 'drawing missing')
+      const labels = svg.querySelectorAll('.captions ' + (detailed ? '.technical' : '.plain') + ' text')
+      for (const label of labels) {
+        const r = label.getBoundingClientRect()
+        check(r.width && r.left >= bounds.left && r.right <= bounds.right && r.top >= bounds.top && r.bottom <= bounds.bottom, 'clipped label '+label.textContent)
+        if (width === 1280 || width === 390) {
+          check(parseFloat(getComputedStyle(label).fontSize)*label.getScreenCTM().a >= 13, 'small label '+label.textContent)
+        }
+      }
+      for (const gold of doc.querySelectorAll('.gold')) {
+        const style = getComputedStyle(gold)
+        check(style[gold.localName === 'tspan' ? 'fill' : 'color'] === 'rgb(244, 183, 40)', 'incorrect gold')
+      }
+      toggle.click()
+    }
+  }
+}
+
+function checkLayout() {
+  const cache = join(homedir(), '.cache/ms-playwright')
+  const firefox = process.env.FIREFOX_BIN || (existsSync(cache) && readdirSync(cache)
+    .filter(dir => /^firefox-\d+$/.test(dir)).map(dir => join(cache,dir,'firefox/firefox')).find(existsSync)) || 'firefox'
+  const temp = mkdtempSync(join(tmpdir(), 'home-check-'))
+  try {
+    const profile = join(temp, 'profile')
+    mkdirSync(profile)
+    writeFileSync(join(profile,'user.js'), [
+      'user_pref("browser.dom.window.dump.enabled", true);',
+      'user_pref("dom.allow_scripts_to_close_windows", true);',
+      'user_pref("browser.startup.homepage_override.mstone", "ignore");',
+      'user_pref("datareporting.policy.dataSubmissionEnabled", false);'
+    ].join('\n'))
+    cpSync(dist, join(temp,'site'), { recursive:true })
+    const file = join(temp,'site','measure.html')
+    writeFileSync(file, `<!doctype html><iframe src="index.html"></iframe>
+      <iframe sandbox="allow-same-origin" src="index.html"></iframe>
+      <script>onload = () => (${measureHome})().then(() => dump('LAYOUT OK\\n'),
+        e => dump('LAYOUT FAIL ' + e.message + '\\n')).finally(() => window.close())</script>`)
+    const log = join(temp, 'browser.log')
+    const fd = openSync(log, 'w')
+    try {
+      const result = spawnSync(firefox,['-headless','-no-remote','-profile',profile,pathToFileURL(file).href],
+        { stdio:['ignore',fd,fd], timeout:20000 })
+      if (result.error) throw result.error
+    } finally {
+      closeSync(fd)
+    }
+    const output = readFileSync(log, 'utf8')
+    assert(output.includes('LAYOUT OK'),output.match(/LAYOUT FAIL .*/)?.[0] || output.slice(-1200))
+  } finally {
+    rmSync(temp, { recursive:true, force:true })
+  }
+}
+checkLayout()
+console.log('PASS  Firefox home widths, label sizes, gold and Technical view height at 1366, 1280, 768, 390 and 320')
+
+const renamed = { ...config, family: 'Linden', noindex: false }
+const nextNames = names(renamed)
 try {
   build(renamed)
   const originals = Object.values(names(config))
@@ -257,20 +381,22 @@ try {
     const data = (file + '\n' + read(file)).toLowerCase()
     for (const old of originals) assert(!data.includes(old.toLowerCase()), 'Previous name in '+file)
   }
-  for (const [page, name] of [['index.html',renamed.family],['402/index.html',renamed.agentName],['pay/index.html',renamed.shopName]]) {
+  for (const [page, name] of [['index.html',renamed.family],['402/index.html',nextNames.agent],['pay/index.html',nextNames.shop]]) {
     const html = read(page)
     assert(html.includes('<title>'+name))
     assert(html.includes('· '+name+'">'))
-    assert(html.split('<body')[1].includes(name))
+    assert(html.split('<body')[1].replace(/<[^>]*>/g,'').includes(name))
   }
   for (const page of pages) {
-    const footer = read(page).split('<footer>')[1]
-    for (const name of Object.values(names(renamed))) assert(footer.includes(name))
+    checkNames(read(page), renamed)
+    const footer = read(page).split('<footer>')[1].replace(/<[^>]*>/g,'')
+    for (const name of Object.values(nextNames)) assert(footer.includes(name))
   }
   const renamedHome = read('index.html')
-  for (const name of [renamed.agentName,renamed.shopName]) {
-    assert.equal(renamedHome.split('class="object-name">'+name+'</text>').length,3)
-    assert(renamedHome.includes('Only '+name))
+  for (const name of [nextNames.agent,nextNames.shop]) {
+    const scene = renamedHome.replace(/<\/?tspan[^>]*>/g,'')
+    assert.equal(scene.split('class="object-name">'+name+'</text>').length,3)
+    assert(renamedHome.replace(/<[^>]*>/g,'').includes('See '+name))
   }
   for (const page of pages) assert(!read(page).includes(robotTag))
   console.log(`PASS  Rename across all ${generated.length} output files and noindex switch`)
