@@ -89,7 +89,15 @@
     <div><h3>Exact match</h3><p>{{match}} The invoice memo or its digital fingerprint would also identify it. Payout alone would not prove delivery.</p></div>
   </div>
 </section>
-{{table}}
+<section id="privacy">
+  <h2>{{privacyTitle}}</h2>
+  <p class="lead">In the hackathon design, the agent would pay in shielded ZEC. The shop would receive the mock token.</p>
+  <div class="viewers" role="group" aria-label="Viewer" hidden>
+    <button aria-pressed="true">All</button>{{viewers}}
+  </div>
+  {{table}}
+  <p>A paid request over Tor is untested. A checkout host would see the visitor’s IP address. What an outside wallet reveals about its funds still needs testing.</p>
+</section>
 <section id="undecided">
   <h2>Not decided yet</h2>
   <ul class="grid trio limits"><li>What fees would apply?</li><li>Where would the exchange rate come from?</li></ul>

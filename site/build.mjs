@@ -70,8 +70,10 @@ export function build(settings = config) {
       label+' ↗<code>'+address+'</code>')).join('\n')
   }
   Object.assign(fields, purchase(fields))
-  // Repeat the column headings visually when each row stacks on mobile.
+  // Derive both sets of mobile labels from the accessible table headings.
   const table = render('visibility.html', fields)
+  const viewers = [...table.matchAll(/<th role="rowheader" scope="row">([^<]+)/g)]
+  fields.viewers = viewers.map(([, label]) => `<button aria-pressed="false">${label}</button>`).join('')
   const columns = [...table.matchAll(/<th role="columnheader" scope="col">([^<]+)/g)].slice(1)
   let cell = 0
   fields.table = table.replaceAll('<td>', () =>

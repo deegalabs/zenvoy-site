@@ -155,6 +155,13 @@ for (const scene of document.querySelectorAll('.products article, .timeline')) {
   })
 }
 
+function choices(buttons, select) {
+  buttons.forEach((button, index) => button.addEventListener('click', () => {
+    buttons.forEach(item => { item.ariaPressed = String(item === button) })
+    select(button, index)
+  }))
+}
+
 function isolation(picker) {
   const picture = picker.querySelector('#accounts')
   const targets = picture.querySelectorAll('.daemon li')
@@ -163,8 +170,7 @@ function isolation(picker) {
   picture.addEventListener('animationend', reset)
   reduced.addEventListener('change', reset)
 
-  buttons.forEach((button, index) => button.addEventListener('click', () => {
-    buttons.forEach(item => { item.ariaPressed = String(item === button) })
+  choices(buttons, (button, index) => {
     targets.forEach((item, i) => item.classList.toggle('target', i === index))
     picture.querySelector('[data-action]').textContent = button.querySelector('b').textContent
     picker.querySelector('[aria-live]').textContent = button.querySelector('span').textContent
@@ -174,8 +180,18 @@ function isolation(picker) {
       void picture.offsetWidth
       picture.classList.add('playing')
     }
-  }))
+  })
 }
 
 const picker = document.querySelector('#isolation .picker')
 if (picker) isolation(picker)
+
+const viewers = document.querySelector('.viewers')
+if (viewers) {
+  const buttons = viewers.querySelectorAll('button')
+  const rows = document.querySelectorAll('#privacy tbody tr')
+  choices(buttons, (button, index) => {
+    rows.forEach((row, i) => row.classList.toggle('selected', i + 1 === index))
+  })
+  viewers.hidden = false
+}

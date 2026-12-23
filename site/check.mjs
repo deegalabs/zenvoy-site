@@ -148,6 +148,13 @@ const privacy = pay.split('id="privacy"')[1].split('</section>')[0]
 assert.match(privacy, /Who sees what/)
 assert.equal(privacy.match(/scope="row"/g).length, 7)
 assert.equal(privacy.match(/role="cell"/g).length, 21)
+const viewers = privacy.match(/<div class="viewers"[^>]* hidden>([^]*?)<\/div>/)?.[1]
+assert(viewers, 'Missing progressively enhanced viewer picker')
+const labels = [...privacy.matchAll(/scope="row">([^<]+)<\/th>/g)].map(m => m[1])
+const choices = [...viewers.matchAll(/<button aria-pressed="(true|false)">([^<]+)<\/button>/g)]
+assert.deepEqual(choices.map(m => m[2]), ['All', ...labels])
+assert.deepEqual(choices.map(m => m[1]), ['true', ...labels.map(() => 'false')])
+assert.doesNotMatch(privacy.split('<table')[1], /\shidden\b/)
 console.log('PASS  Warnings, setup, demo payout, visibility table, checkout and two explorer links')
 
 const main = read('index.html').split('<main id="content" tabindex="-1">')[1].split('</main>')[0]
