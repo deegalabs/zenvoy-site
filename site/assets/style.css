@@ -91,7 +91,7 @@ header nav + nav a { color: var(--copy); }
 .panel ul { padding-left: 1.25rem; }
 .panel li + li { margin-top: .5rem; }
 .panel li::marker { color: var(--fg); }
-.highlighted, .track svg { background: var(--raised); border: 1px solid var(--edge); }
+.highlighted { background: var(--raised); border: 1px solid var(--edge); }
 .tag, .kicker, .label, .status { font: 500 .8125rem/1.55 var(--mono); text-transform: uppercase; letter-spacing: .065em; }
 .label, .status { color: var(--muted); font-weight: 400; }
 .kicker { display: flex; gap: .75rem; align-items: center; }
@@ -113,9 +113,6 @@ main > section { padding: var(--space) 0; border-top: 1px solid var(--line); }
 main > section > h2 { display: flex; align-items: baseline; gap: 1rem; font-size: clamp(1.6875rem, 2.7vw, 2.125rem); }
 main > section > * + * { margin-top: var(--gap); }
 main > section > p + p { margin-top: .75rem; }
-.track { display: flex; gap: .875rem; align-items: center; margin-bottom: 1.125rem; }
-.track svg { width: 48px; height: 48px; border-radius: 13px; padding: 11px; color: var(--fg); }
-.step:not(:last-child) .track::after { content: ""; flex: 1; border-top: 1px dashed var(--edge); }
 .figure { display: block; font-size: clamp(1.875rem, 3vw, 2.375rem); line-height: 1.15; letter-spacing: -.045em; }
 .limits li { padding-left: 1rem; border-left: 2px solid var(--edge); }
 .panel.cross { flex-direction: row; align-items: center; margin-bottom: 1.5rem; }
@@ -162,8 +159,6 @@ td > span { display: none; }
   .hero .lead { font-size: 1.0625rem; }
   .stack { gap: 1rem; }
   .note { padding: .875rem 1rem; }
-  .track { margin-bottom: .625rem; }
-  .step:not(:last-child) .track::after { display: none; }
   .status { font-size: .75rem; }
 }
 @media (max-width: 46rem) {
@@ -239,7 +234,7 @@ button[aria-disabled=true] { color: var(--muted); border-color: var(--line); cur
 .alternative[aria-pressed=true]::before { content: "× "; color: var(--g); }
 
 .stage { grid-area: 1 / 2 / 4 / 3; }
-.stage, .flow .drawing {
+.stage, .flow .drawing, .timeline {
   align-self: start; background: var(--panel);
   border-radius: 16px; border: 1px solid var(--line); font-size: .875rem;
 }
@@ -389,7 +384,7 @@ button[aria-disabled=true] { color: var(--muted); border-color: var(--line); cur
 @keyframes step-time { from, to { opacity: 0; } }
 @keyframes reveal { from { transform: translateX(calc(-100% * var(--direction))); } }
 @keyframes counter-slide { from { transform: translateX(calc(100% * var(--direction))); } }
-@keyframes arrive { from { opacity: 0; } to { opacity: 1; } }
+@keyframes arrive { from { opacity: var(--initial, 0); } to { opacity: 1; } }
 @keyframes leave { to { opacity: 0; } }
 #purchase, .products {
   --interval: 400ms;
@@ -451,7 +446,7 @@ button[aria-disabled=true] { color: var(--muted); border-color: var(--line); cur
 .products .status { margin-top: auto; padding-top: .5rem; letter-spacing: .025em; }
 .art { position: absolute; right: 2%; width: 36%; top: 50%; transform: translateY(-50%); pointer-events: none; text-align: center; }
 .art svg { max-height: 154px; }
-.art .surround { display: none; }
+:is(.art,.bill) .surround { display: none; }
 .art .rules { justify-content: center; gap: .375rem; color: var(--g); }
 .art .rules span { font-size: 0; gap: 0; }
 .sent, .stamp { display: block; margin-top: .25rem; color: var(--g); font: 500 .8125rem var(--mono); text-transform: uppercase; }
@@ -558,5 +553,89 @@ button[aria-disabled=true] { color: var(--muted); border-color: var(--line); cur
   @media (width < 32rem) {
     @keyframes descend { from { transform: translateY(-100%); } }
     #accounts.playing .wire { animation-name: descend; }
+  }
+}
+
+/* The receipt and the dashed branch share the middle stop. */
+.timeline .strip { min-height: 3.625rem; font-size: .9375rem; }
+.timeline button { flex: none; padding-inline: .75rem; }
+.journey {
+  --rail: 4.5rem;
+  --from: -200%, 0;
+  --via: -100%, 0;
+  display: grid; padding: var(--inset); font-size: 1rem;
+}
+.journey ol, .bill, .payout { position: relative; grid-area: 1 / 1; }
+.journey ol { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0; list-style: none; }
+.journey li { position: relative; padding-inline: .75rem; text-align: center; }
+.journey b { display: block; font: 500 .9375rem/1.4 var(--mono); color: var(--fg); }
+.journey li b { margin-bottom: 8.5rem; }
+.journey ol::before {
+  content: ""; position: absolute; inset: var(--rail) calc(100% / 6) auto;
+  border-top: 2px solid var(--edge);
+}
+.journey li b::after {
+  content: ""; position: absolute; top: var(--rail); left: 50%; z-index: 1;
+  margin: -.375rem 0 0 -.4375rem;
+  width: .875rem; height: .875rem; border: 2px solid var(--fg); border-radius: 50%; background: var(--panel);
+}
+.bill {
+  width: calc(100% / 3); height: 4rem; justify-self: end; top: calc(var(--rail) - 2rem);
+  display: grid; place-items: center; z-index: 2; pointer-events: none;
+}
+.bill svg { width: 5rem; height: auto; background: var(--panel); }
+.payout {
+  align-self: start; top: var(--rail); display: grid; align-items: end;
+  grid-template-columns: 50% 1fr max(16.667%, 9rem); height: 4.25rem;
+  font: .875rem/1.5 var(--mono); color: var(--copy);
+}
+.payout > :first-child { justify-self: end; padding-right: 1rem; }
+.marks {
+  align-self: stretch; margin-bottom: .625rem;
+  display: flex; justify-content: space-evenly; align-items: end;
+  border: dashed var(--edge); border-width: 0 0 2px 2px; border-bottom-left-radius: .75rem;
+}
+.marks i { width: 1rem; height: 1rem; margin-bottom: -.5625rem; border-radius: 50%; background: var(--panel); border: 2px solid var(--edge); }
+.marks i::after { content: ""; display: block; border: .375rem solid var(--fg); border-radius: 50%; }
+.payout b { padding-left: .5rem; }
+@media (width < 46rem) {
+  .journey { --rail: 2rem; --from: 0, -200%; --via: 0, -100%; padding: 1rem .75rem; font-size: .9375rem; }
+  .journey ol { grid-template-columns: 1fr; grid-template-rows: repeat(3, 1fr); }
+  .journey li { text-align: left; padding: 0 0 1.25rem 4.375rem; }
+  .journey li b { margin-bottom: .5rem; }
+  .journey li b::after { left: var(--rail); top: 1.5rem; margin-left: -.375rem; }
+  .journey ol::before { inset: 1.5rem auto auto var(--rail); height: calc(200% / 3); border: 0; border-left: 2px solid var(--edge); }
+  .journey ol::after {
+    content: ""; position: absolute; inset: calc(100% / 3 + 1.5rem) auto calc(-2.375rem - 1px) 0;
+    width: var(--rail); border: dashed var(--edge); border-width: 2px 0 2px 2px; border-radius: .5rem 0 0 .5rem;
+  }
+  .bill { width: 4rem; height: calc(100% / 3); top: 0; place-self: end start; align-items: start; }
+  .bill svg { width: 3.75rem; }
+  .payout {
+    grid-area: 2 / 1; grid-template-columns: 1fr auto; top: 0; height: auto;
+    margin-left: var(--rail); gap: .375rem; align-items: center;
+  }
+  .payout > :first-child { grid-column: 1 / -1; justify-self: start; margin: 0; }
+  .marks { align-self: center; margin: 0; border-width: 0 0 2px; border-radius: 0; }
+  .payout b { font: inherit; font-weight: 500; padding: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes invoice-route {
+    0%, 20% { transform: translate(var(--from)); }
+    40%, 60% { transform: translate(var(--via)); }
+    80%, 100% { transform: none; }
+  }
+  .journey li:nth-child(2) { --at: calc(2 * var(--travel)); }
+  .journey li:last-child { --at: calc(4 * var(--travel)); }
+  .marks i:first-child { --at: 1800ms; }
+  .marks i:nth-child(2) { --at: 2800ms; }
+  .marks i:last-child { --at: 3800ms; }
+  .payout b { --at: 4200ms; }
+  .pending .bill { transform: translate(var(--from)); }
+  .animate .bill { animation: invoice-route calc(5 * var(--travel)) var(--ease); }
+  .journey li + li b, .payout b { --initial: .45; }
+  .pending .journey li + li b, .pending .payout b, .pending .marks i::after { opacity: var(--initial, 0); }
+  .animate .journey li + li b, .animate .payout b, .animate .marks i::after {
+    animation: arrive 200ms var(--at) backwards;
   }
 }

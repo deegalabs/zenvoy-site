@@ -125,6 +125,23 @@ assert.match(setup, /The saved address sits in the daemon's account\. A request 
 assert.match(setup, /id="setup"[^]*Required setup[^]*This holds only with this setup\. Use native Linux/)
 console.log('PASS  Static three-lane purchase, five visible attempts, account boundary, setup and evidence')
 const pay = read('pay/index.html')
+const sale = pay.split('id="sale"')[1].split('</section>')[0]
+assert(sale.includes('class="timeline"'), 'Missing invoice timeline')
+assert.match(sale, /Illustration[^]*No funds move\./)
+assert.equal(sale.match(/<button\b[^>]* hidden>Replay<\/button>/g)?.length, 1)
+assert.equal(pay.match(/id="receipt"/g)?.length, 1)
+assert(sale.includes('id="receipt"'))
+const milestones = [...sale.matchAll(/<li><b>([^<]+)<\/b><h3>([^<]+)<\/h3><p>([^]*?)<\/p><\/li>/g)]
+assert.deepEqual(milestones.map(m => m.slice(1, 3)), [
+  ['Issued', 'Offer the page'], ['Payment seen', 'Match the payment'], ['Delivered', 'Deliver once']
+])
+for (const milestone of milestones) assert.match(milestone[3], /\bwould\b/)
+const payout = sale.split('</ol>')[1]
+assert.match(payout, /class="payout"[^]*Zcash confirmations[^]*Payout queued/)
+assert.equal(payout.match(/<i><\/i>/g)?.length, 3)
+assert.match(sale, /after three Zcash confirmations/)
+assert.doesNotMatch(pay, /class="step"/)
+console.log('PASS  Static invoice stages, separate confirmation rail and replay')
 assert.match(pay, /Hackathon demo design[^]*DeegaLabs team would hold the ZEC[^]*mock dollar tokens on BSC testnet/)
 assert.match(pay, /have not run together end to end/)
 const privacy = pay.split('id="privacy"')[1].split('</section>')[0]

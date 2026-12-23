@@ -67,10 +67,7 @@ export function build(settings = config) {
     identity: 'The shielded payment hides the buyer’s Zcash address and balance.',
     match: 'Anyone with the invoice key, the ID the contract stores for that invoice, could find the exact payout.',
     contracts: contracts.map(([label, address]) => link('https://testnet.bscscan.com/address/'+address,
-      label+' ↗<code>'+address+'</code>')).join('\n'),
-    steps: ['M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4',
-      'M4 7h4m4 0h8M4 17h8m4 0h4M8 5h4v4H8zm4 10h4v4h-4z',
-      'M5 6h14L5 18h14M12 3v3m0 12v3']
+      label+' ↗<code>'+address+'</code>')).join('\n')
   }
   Object.assign(fields, purchase(fields))
   // Repeat the column headings visually when each row stacks on mobile.
@@ -89,10 +86,7 @@ export function build(settings = config) {
   rmSync(dist, { recursive: true, force: true })
   cpSync(join(here, 'assets'), join(dist, 'assets'), { recursive: true })
   for (const [id, path, name, subject] of pages) {
-    let content = render(id + '.html', fields)
-    let index = 0
-    content = content.replaceAll('<li class="step">', () =>
-      '<li class="step">' + render('icon.html', { path: fields.steps[index++] }))
+    const content = render(id + '.html', fields)
     const sections = [...content.matchAll(/<section id="(\w+)">\s*<h2>([^<]+)<\/h2>/g)]
     const tool = id === 'agent' || id === 'shop'
     const sectionNav = tool ? '<nav aria-label="Sections">' +

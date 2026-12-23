@@ -20,31 +20,45 @@
         <strong class="figure">2.00 tUSDT</strong>
         <span>Mock dollar token · BNB Smart Chain testnet</span>
       </div>
-      <p class="thin">The fixed demo rate is not a market price. {{worth}} No funds move.</p>
+      <p class="thin">The fixed demo rate is not a market price. {{worth}}</p>
     </div>
   </div>
 </div>
+<section id="sale">
+  <h2>How a sale would work</h2>
+  <div class="timeline">
+    <div class="strip">
+      <span><b>Illustration</b> No funds move.</span>
+      <button hidden>Replay</button>
+    </div>
+    <div class="journey">
+      <ol>
+        <li><b>Issued</b><h3>Offer the page</h3><p>Your shop would reply with an invoice and {{paymentRequired}} {{walletBuyer}}</p></li>
+        <li><b>Payment seen</b><h3>Match the payment</h3><p>The buyer would send shielded ZEC with the invoice memo, {{memo}}. {{shop}} would check the amount and memo.</p></li>
+        <li><b>Delivered</b><h3>Deliver once</h3><p>Your shop would check permission and release the page once. A message on the checkout page would not grant access.</p></li>
+      </ol>
+      <div class="bill" aria-hidden="true">{{receipt}}</div>
+      <div class="payout">
+        <span>Zcash confirmations</span>
+        <span class="marks" aria-hidden="true"><i></i><i></i><i></i></span>
+        <b>Payout queued</b>
+      </div>
+    </div>
+  </div>
+  <div class="note">
+    <p>Delivery would not wait for payout. In the demo, DeegaLabs would queue a payout to your registered BSC testnet account after three Zcash confirmations.</p>
+    <p><strong>{{refunds}} Late payments, underpayments and overpayments would be reported, not returned.</strong></p>
+  </div>
+</section>
 <section id="payment">
   <h2>How the shop would be paid</h2>
   <article class="panel">
     <span class="tag dashed">Hackathon demo design</span>
     <h3>Receive a mock dollar token</h3>
     <p>The DeegaLabs team would hold the ZEC and pay the shop from its own supply of mock dollar tokens on BSC testnet. {{worth}}</p>
-    <p>The team would see the amount, time, shop and invoice memo, {{memo}}.</p>
+    <p>The team would see the amount, time, shop and invoice memo.</p>
     <p class="thin">The shop would rely on the team to pay. The payout would be public. Its amount and time could link the two transfers.</p>
   </article>
-</section>
-<section id="sale">
-  <h2>How a sale would work</h2>
-  <ol class="grid trio">
-    <li class="step"><h3>Offer the page</h3><p>Your shop would reply with an invoice and {{paymentRequired}} {{walletBuyer}}</p></li>
-    <li class="step"><h3>Match the payment</h3><p>The buyer would send shielded ZEC with the invoice memo. {{shop}} would check the amount and memo.</p></li>
-    <li class="step"><h3>Deliver once</h3><p>Your shop would check permission and release the page once. A message on the checkout page would not grant access.</p></li>
-  </ol>
-  <div class="note">
-    <p>Delivery and payout would be separate. In the demo, DeegaLabs would queue a payout to your registered BSC testnet account after three Zcash confirmations.</p>
-    <p><strong>{{refunds}} Late payments, underpayments and overpayments would be reported, not returned.</strong></p>
-  </div>
 </section>
 <section id="today">
   <h2>What works today</h2>

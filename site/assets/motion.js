@@ -133,11 +133,26 @@ function purchase(player) {
 
 const player = document.querySelector('#purchase')
 if (player) purchase(player)
-if (!reduced.matches) {
-  for (const card of document.querySelectorAll('.products article')) {
-    card.classList.add('pending')
-    onceVisible(card, () => card.classList.replace('pending', 'animate'))
+
+for (const scene of document.querySelectorAll('.products article, .timeline')) {
+  const replay = scene.querySelector('button')
+  let cancel = () => {}
+  function reset() {
+    cancel()
+    scene.classList.remove('animate', 'pending')
+    if (replay) replay.hidden = reduced.matches
   }
+  reduced.addEventListener('change', reset)
+  if (!reduced.matches) {
+    if (replay) replay.hidden = false
+    scene.classList.add('pending')
+    cancel = onceVisible(scene, () => scene.classList.replace('pending', 'animate'))
+  }
+  replay?.addEventListener('click', () => {
+    reset()
+    void scene.offsetWidth
+    scene.classList.add('animate')
+  })
 }
 
 function isolation(picker) {
