@@ -102,7 +102,7 @@ assert.equal(privacy.match(/role="cell"/g).length, 21)
 console.log('PASS  Warnings, setup, demo payout, visibility table, checkout and two explorer links')
 
 const main = read('index.html').split('<main id="content" tabindex="-1">')[1].split('</main>')[0]
-assert.doesNotMatch(main, /How the shop would be paid|Who sees what|id="(?:privacy|payment)"|<table|\bprivate\b/i)
+assert.doesNotMatch(main, /How the shop would be paid|Who sees what|id="(?:privacy|payment)"|<table role="table"|\bprivate\b/i)
 const player = main.match(/<section id="purchase"[^>]*>[^]*?<\/section>/)?.[0]
 assert(player)
 assert.match(player, /Illustration[^]*The two products have not run together end to end\./)

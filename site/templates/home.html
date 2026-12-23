@@ -1,29 +1,61 @@
-<div class="intro">
-  <h1>Zcash payments for <span class="gold">agents and shops</span></h1>
-  <div class="grid products">
-    <article class="panel">
-      <div class="art">{{device}}</div>
-      <p class="kicker">{{agentAudience}}</p>
-      <h2><a href="{{agentUrl}}"><span>{{agent}}</span><span aria-hidden="true">→</span></a></h2>
-      <p>{{definition}} It can pay for pages within your spending limits.</p>
-      <span class="status">{{early}} · No public release</span>
-    </article>
-    <article class="panel">
-      <div class="art">{{receipt}}</div>
-      <p class="kicker">{{shopAudience}}</p>
-      <h2><a href="{{shopUrl}}"><span>{{shop}}</span><span aria-hidden="true">→</span></a></h2>
-      <p>Your shop would sell pages. Buyers could pay from a Zcash wallet without an agent.</p>
-      <span class="status">{{stage}}</span>
-    </article>
+<div class="purchase-layout">
+  <div class="headline">
+    <h1>Shielded Zcash payments for agents and shops</h1>
+    <p>Follow a page purchase from request to delivery.</p>
   </div>
-  <p class="note"><strong>{{testnet}}</strong> A testnet is a network that uses test coins. {{warning}}</p>
+  <section id="purchase" aria-label="Page purchase">
+    <div class="controls" hidden>
+      <div class="readout">
+        <div class="split"><strong data-title></strong><span><span data-position>1</span> of {{count}}</span></div>
+        <p data-caption></p>
+      </div>
+      <div class="transport">
+        <button data-prev>Previous</button><button data-play>Play</button><button data-next>Next</button>
+      </div>
+      <ol class="scenes" aria-label="Scenes">{{buttons}}</ol>
+      <button class="alternative" aria-pressed="false">What if the address is wrong?</button>
+      <div class="sr" aria-live="polite" aria-atomic="true"></div>
+    </div>
+    <div class="stage">
+      <div class="strip"><span><b>Illustration</b> {{together}}</span>
+        <span class="legend" aria-hidden="true"><span>asks</span><span>answers</span><span>pays</span></span>
+      </div>
+      <div class="drawing">
+        <div class="heads" aria-hidden="true">{{heads}}</div>
+        <ol id="steps" aria-label="Purchase steps">{{rows}}</ol>
+      </div>
+      <button class="expand" aria-expanded="false" aria-controls="steps" hidden>All {{count}} steps</button>
+      <p class="refusal">The saved address sits in the daemon's account. A request with a different address is refused. Nothing leaves the wallet.</p>
+    </div>
+  </section>
+</div>
+<div class="grid products">
+  <article class="panel">
+    <div class="art" aria-hidden="true">{{device}}<div class="rules">{{ticks}}</div><span class="sent">ZEC sent</span></div>
+    <p class="kicker">{{agentAudience}}</p>
+    <h2><a href="{{agentUrl}}">{{agent}}</a></h2>
+    <p>Your agent’s wallet checks your rules before paying for a page.</p>
+    <span class="status">{{early}} · No public release</span>
+  </article>
+  <article class="panel">
+    <div class="art" aria-hidden="true">{{receipt}}<span class="stamp"><span>Waiting</span><b>Paid</b></span></div>
+    <p class="kicker">{{shopAudience}}</p>
+    <h2><a href="{{shopUrl}}">{{shop}}</a></h2>
+    <p>Your shop would issue invoices and check payments before delivering pages.</p>
+    <span class="status">{{stage}}</span>
+  </article>
 </div>
 <section id="together">
   <h2>{{comparisonTitle}}</h2>
-  <p class="lead">Neither tool requires the other. {{together}}</p>
-  <div class="path" aria-hidden="true">
-    <span>Owner</span>→<span>Agent</span>→<span>{{agent}}</span>→<span>Shop with {{shop}}</span>
-  </div>
-  <p>The agent would request a page. The shop would send an invoice in x402, a format for payment details. {{agent}} would check your rules and pay in Zcash (ZEC). {{shop}} would detect the payment. The shop would then send the page.</p>
-  <p>{{risk}} {{visibility}} {{wallet}} {{refunds}}</p>
+  <p>Neither tool requires the other. Buyers could use a Zcash wallet without an agent.</p>
+  <table class="matrix">
+    <thead><tr><th scope="col">Tools</th>{{laneLabels}}</tr></thead>
+    <tbody>{{matrix}}</tbody>
+  </table>
+</section>
+<section id="status">
+  <h2>Status</h2>
+  <p><strong>{{testnet}} {{warning}}</strong></p>
+  <p>{{sellers}} {{deployed}}</p>
+  <nav aria-label="Learn more"><a href="{{agentUrl}}">{{agent}}</a><a href="{{shopUrl}}">{{shop}}</a><a href="{{docsUrl}}">Docs</a></nav>
 </section>

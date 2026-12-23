@@ -1,3 +1,4 @@
+import { purchase } from './purchase.mjs'
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
@@ -66,6 +67,7 @@ export function build(settings = config) {
       'M4 7h4m4 0h8M4 17h8m4 0h4M8 5h4v4H8zm4 10h4v4h-4z',
       'M5 6h14L5 18h14M12 3v3m0 12v3']
   }
+  Object.assign(fields, purchase(fields))
   // Repeat the column headings visually when each row stacks on mobile.
   const table = render('visibility.html', fields)
   const columns = [...table.matchAll(/<th role="columnheader" scope="col">([^<]+)/g)].slice(1)
