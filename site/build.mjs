@@ -37,7 +37,7 @@ export function build(settings = config) {
   const fields = {
     shopHeading: shop.replace(/ (Pay)$/, ' <span class="gold">$1</span>'),
     family, agent, shop, homeUrl: routes.home, agentUrl: routes.agent, shopUrl: routes.shop, docsUrl: routes.docs,
-    mark: template('mark.svg'), device: template('device.svg'), receipt: template('receipt.svg'),
+    mark: template('mark.svg'), objects: template('objects.svg'), device: template('device.svg'), receipt: template('receipt.svg'),
     checkout: checkoutUrl ? `<a class="button" href="${escape(checkoutUrl)}">See the demo checkout</a>` : '',
     robots: settings.noindex === false ? '' : '<meta name="robots" content="noindex">',
     agentAudience: 'For agent owners',
@@ -50,6 +50,7 @@ export function build(settings = config) {
     deployed: `The ${contracts.map(([name]) => name.toLowerCase()).join(' and the ')} are on BSC testnet.`,
     memo: 'a short note sent with the payment',
     privacyTitle: 'Who sees what',
+    isolationTitle: 'If the agent is hijacked',
     early: 'Pre-alpha',
     stage: 'In development',
     paymentRequired: 'HTTP 402, a message that means payment is required.',
@@ -85,12 +86,12 @@ export function build(settings = config) {
   rmSync(dist, { recursive: true, force: true })
   cpSync(join(here, 'assets'), join(dist, 'assets'), { recursive: true })
   for (const [id, path, name, subject] of pages) {
-    const content = render(id + '.html', fields)
+    const content = render(id + '.html', { ...fields, shop: fields.shopHeading })
     const sections = [...content.matchAll(/<section id="(\w+)">\s*<h2>([^<]+)<\/h2>/g)]
     const tool = id === 'agent' || id === 'shop'
     const sectionNav = tool ? '<nav aria-label="Sections">' +
       sections.map(([, anchor, title]) => link('#'+anchor, title)).join('') + '</nav>' : ''
-    const nav = Object.entries({ agent, shop, docs: 'Docs' })
+    const nav = Object.entries({ agent, shop: '<span>'+fields.shopHeading+'</span>', docs: 'Docs' })
       .filter(([key]) => id !== key).map(([key, label]) => link(routes[key], label)).join('')
     const html = render('layout.html', {
       ...fields, content, sectionNav, nav, name, subject,

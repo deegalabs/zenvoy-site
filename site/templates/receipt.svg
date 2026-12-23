@@ -21,7 +21,7 @@
     <use href="#sheet" transform="translate(-5 -5)" stroke="var(--g)" stroke-width="2" fill="var(--bevel)"/>
     <use href="#sheet" transform="translate(-11 -11)" stroke="var(--g)" stroke-width="3" fill="var(--ink)"/>
     <use href="#sheet" transform="translate(-15 -15)" stroke="var(--edge)" fill="var(--bevel)"/>
-    <use href="#sheet" transform="translate(-22 -22)" stroke="var(--muted)" stroke-width="1.5" fill="url(#paper)"/>
+    <g class="feed"><use href="#sheet" transform="translate(-22 -22)" stroke="var(--muted)" stroke-width="1.5" fill="url(#paper)"/>
     <g transform="translate(-22 -22)" stroke-width="5" stroke-linecap="round">
       <use href="#mark" transform="translate(-19 -92) scale(.82)" class="face"/>
       <path d="M-47 -34H47M-47 39H47" stroke="var(--edge)" stroke-width="2" stroke-dasharray="4 6"/>
@@ -29,5 +29,6 @@
       <path d="M-47 61H-19M10 61H47" stroke="var(--g)" stroke-width="8"/>
     </g>
   </g>
+</g>
 </g>
 </svg>

@@ -6,7 +6,7 @@ import { build, config, dist, names } from './build.mjs'
 const files = () => readdirSync(dist, { recursive: true })
   .filter(path => statSync(join(dist, path)).isFile())
 const read = path => readFileSync(join(dist, path), 'utf8')
-const banned = /quantum[\s-]*(?:safe|resistant)|post[\s-]*quantum/i
+const banned = /quantum|trustless|anonymous/i
 const explorer = /^https:\/\/testnet\.bscscan\.com\/address\/0x[\da-f]{40}$/i
 const robotTag = '<meta name="robots" content="noindex">'
 const explorers = new Set()
@@ -19,6 +19,10 @@ assert.deepEqual(pages.sort(), ['402/index.html','404.html','docs/index.html','i
 const script = 'assets/motion.js'
 assert.deepEqual(output.filter(path => /\.[cm]?js$/i.test(path)), [script])
 const motion = read(script)
+assert(motion.trim(), 'Empty motion script')
+assert.match(motion, /\.animate\(/)
+assert.match(motion, /prefers-reduced-motion/)
+assert.match(motion, /visibilitychange/)
 assert.doesNotMatch(motion, /innerHTML|outerHTML|insertAdjacentHTML|document\s*\.\s*write|DOMParser|fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|(?:import|Function)\s*\(|eval|localStorage|sessionStorage|indexedDB|cookie|location|URLSearchParams|\.\s*style\b/i)
 for (const name of Object.values(names(config))) assert(!motion.includes(name))
 const ids = new Map()
@@ -42,8 +46,14 @@ for (const page of pages) {
   assert.deepEqual(html.match(/<script\b[^>]*>[^]*?<\/script>/gi), [`<script defer src="${src}"></script>`])
   assert.equal(html.match(/<script\b/gi).length, 1)
   assert.doesNotMatch(html, /product\s+default|receive\s+ZEC|\bdaily limit\b|\breport\b|invoice code|\bsecure\b/i)
-  const footer = html.split('<footer>')[1]
-  for (const path of ['/#together', '/pay/#privacy']) assert(footer.includes(path + '"'))
+  const footer = html.split('<footer>')[1].split('</footer>')[0]
+  const plain = footer.replace(/<[^>]*>/g,'').replace(/\s+/g,' ')
+  for (const text of ['Your agent asks. Your rules decide.', 'Products','Understand','Status',
+    'Testnet only. Not audited by a third party. Do not use real funds.', 'by DeegaLabs', 'Back to top']) {
+    assert(plain.includes(text), page+' footer: '+text)
+  }
+  assert.doesNotMatch(footer, /mailto:|github|\b20\d\d\b/i)
+  for (const path of ['/402/','/pay/','/#together', '/pay/#privacy','/402/#isolation','/docs/','#top']) assert(footer.includes(path + '"'))
   assert.doesNotMatch(html, /<(?:base|style|form|iframe|object|embed|audio|video|image)\b|\s(?:on\w+|style|srcset|ping|action|poster|background)\s*=|http-equiv="refresh"|\.dc\.html|{{/i)
 }
 
@@ -163,50 +173,80 @@ assert.deepEqual(choices.map(m => m[1]), ['true', ...labels.map(() => 'false')])
 assert.doesNotMatch(privacy.split('<table')[1].split('</table>')[0], /\shidden\b/)
 console.log('PASS  Warnings, setup, demo payout, viewer picker, visibility table, checkout and two explorer links')
 
-const main = read('index.html').split('<main id="content" tabindex="-1">')[1].split('</main>')[0]
-assert.doesNotMatch(main, /How the shop would be paid|Who sees what|id="(?:privacy|payment)"|<table role="table"|\bprivate\b/i)
-const cards = main.split('class="grid products"')[1].split('<section')[0]
-for (const path of ['/402/', '/pay/']) assert(cards.includes('<h2><a href="'+config.baseUrl.replace(/\/$/, '')+path+'">'))
-const status = main.split('id="status"')[1].split('</section>')[0]
-assert.deepEqual([...status.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map(m => m[2]), ['Docs'])
-assert.match(status, /The settlement contract and the mock dollar token are on BSC testnet\./)
-const { shop } = names(config)
-if (shop.endsWith(' Pay')) {
-  const heading = shop.slice(0, -3) + '<span class="gold">Pay</span>'
-  assert(cards.includes(heading))
-  assert(main.includes('<b>'+heading+'</b>'))
-  assert(main.includes('<th scope="col">'+heading+'</th>'))
-  assert(pay.includes('<span>'+heading+'</span></a>'))
-  assert(read('docs/index.html').includes('<h2>'+heading+'</h2>'))
-}
-const player = main.match(/<section id="purchase"[^>]*>[^]*?<\/section>/)?.[0]
+const home = read('index.html')
+const player = home.match(/<section id="purchase"[^>]*>[^]*?<\/section>/)?.[0]
 assert(player)
-assert.match(player, /Illustration[^]*The two products have not run together end to end\./)
-const steps = player.match(/<ol id="steps"[^>]*>([^]*?)<\/ol>/)[1]
-const rows = [...steps.matchAll(/<li data-step="(\d+)"[^>]*>([^]*?)<\/li>/g)]
-assert.deepEqual(rows.map(row => +row[1]), Array.from({ length: 13 }, (_, i) => i + 1))
-for (const [, number, row] of rows) {
-  assert(row.includes('>'+number+'</span>'))
-  assert.match(row, /class="caption">[^<]+<\/span>/)
-  assert.match(row, /class="label-text">[^<]{1,16}<\/span>/)
-}
-for (const scene of ['Ask','Charge','Check','Pay','Deliver']) assert(steps.includes('>'+scene+'</span>'))
-assert.match(steps, /price and memo[^]*402: pay first[^]*24-hour limit[^]*invoice address/i)
-assert.match(player, /What if the address is wrong\?/i)
-assert.match(steps, /Stops here/)
-const payment = rows.filter(([tag]) => tag.includes('data-kind="pays"'))
-assert.equal(payment.length, 1)
-assert.equal(payment[0][1], '7')
-assert.match(payment[0][2], /Zcash network<\/span>/)
-for (const page of [main, pay]) {
-  assert.equal(page.match(/a short note sent with the payment/g)?.length, 1)
-}
-assert.equal(player.match(/<button aria-label=/g).length, 5)
-assert.equal(player.match(/aria-current="step"/g).length, 1)
+const css = read('assets/style.css')
+assert.doesNotMatch(home, /Illustration|data-(?:prev|next|play)\b|>\s*(?:Previous|Play|Next)\s*<|aria-label="(?:Previous|Play|Next)"/i)
+assert.equal(home.split('The two products have not run together end to end.').length, 2)
+assert.doesNotMatch(player, /have not run together/)
+assert.match(home, /id="status"[^]*have not run together end to end\.<\/span>/)
+assert.match(player, /role="switch" aria-checked="false">What if the address is wrong\?/)
+assert.match(player, /Stops here\. Nothing leaves the wallet\./)
 assert.match(player, /aria-live="polite"/)
-const words = main.replace(player, '').replace(/<[^>]+>/g, ' ').match(/[\p{L}\d]+(?:[’'-][\p{L}\d]+)*/gu).length
-assert(words <= 170, words+' words outside player')
-console.log(`PASS  Local script, 13 static purchase steps, five scenes, ${words} home words outside player`)
+const beats = ['Ask','Charge','Check','Pay','Deliver']
+assert.deepEqual([...player.matchAll(/<button>(\w+)<\/button>/g)].map(m => m[1]), beats)
+assert.equal(player.match(/<button\b/g).length, 7)
+const list = player.match(/<ol id="steps"[^>]*>([^]*?)<\/ol>/)?.[1]
+assert(list)
+const rows = [...list.matchAll(/<li ([^>]+)>\s*<b>(\w+)<\/b> <span>([^]*?)<\/span><\/li>/g)]
+  .map(([,fields,title,copy],i) => {
+    const row = Object.fromEntries([...fields.matchAll(/data-(\w+)="([^"]+)"/g)].map(m => m.slice(1)))
+    assert.equal(+row.step, i + 1)
+    assert.equal(beats[row.scene], title)
+    assert(row.caption && row.tag && copy.trim() && +row.ms > 0)
+    return row
+  })
+assert.deepEqual(rows.map(r => r.cargo), [
+  'request','request','request','invoice','price','checks','coin','request',
+  'request','search','stamp','page','page','confirm','token'
+])
+const duration = rows.reduce((total,r) => total + Number(r.ms),0)
+assert(duration >= 12000 && duration <= 16000)
+assert.match(list, /402: pay first[^]*24-hour limit[^]*shielded Zcash \(ZEC\)[^]*invoice address[^]*three Zcash confirmations[^]*mock dollar token/)
+assert.deepEqual(rows.filter(r => r.kind === 'pays').map(r => [r.cargo,r.from,r.to]), [['coin','wallet','network']])
+assert.deepEqual(rows.slice(-3).map(r => r.to), ['buyer','checkout','bank'])
+for (const form of ['wide','phone']) {
+  const svg = player.split('class="world '+form+'"')[1].split('</svg>')[0]
+  const nodes = new Map([...svg.matchAll(/transform="translate\((\d+) (\d+)\)" data-node="(\w+)"/g)]
+    .map(([,x,y,key]) => [key,x+','+y]))
+  assert.equal(nodes.size, 6)
+  const paths = [...svg.matchAll(/data-route="(\w+)" data-from="(\w+)" data-to="(\w+)">([^]*?)<\/g>/g)]
+  for (const [,id,from,to,group] of paths) {
+    const lines = [...group.matchAll(/points="([^"]+)"/g)].map(m => m[1])
+    assert.equal(lines.length,3)
+    assert.equal(new Set(lines).size,1)
+    const points = lines[0].split(' ')
+    assert.equal(points[0], nodes.get(from), id)
+    assert.equal(points.at(-1), nodes.get(to), id)
+  }
+  assert.deepEqual(paths.filter(m => m[1] === 'pay').map(m => m.slice(2,4)), [['wallet','network']])
+  assert.deepEqual(paths.filter(m => m[1] === 'settle').map(m => m.slice(2,4)), [['checkout','bank']])
+  for (const {from,to,cargo} of rows) {
+    if (from !== to) assert(paths.some(([, ,a,b]) => (a === from && b === to) || (a === to && b === from)), cargo)
+  }
+  assert.equal(svg.match(/data-piece="coin"/g)?.length,1)
+  for (const tag of ['MCP or SDK','Rust daemon','HTTP 402, x402 v2','Zcash Ironwood, Halo 2 proof',
+    'viewing key, cannot spend','Settlement contract','January demo, being built']) {
+    assert(svg.replaceAll('</text><text y="34">',' ').includes(tag), 'Missing tag '+tag)
+  }
+}
+// Require both the playback boundary and independent CSS suppression of every payment cue.
+assert.match(motion,/const check = steps\.findIndex\(row => row\.dataset\.kind === 'checks'\)/)
+assert.match(motion,/toggle\.ariaChecked === 'true' \? check : steps\.length - 1/)
+assert.match(motion,/function play\(i = 0, until = last\(\)\)/)
+assert.match(motion,/if \(i < until\) play\(i\+1,until\)/)
+assert.match(motion,/button\.disabled = index > \+steps\[last\(\)\]\.dataset\.scene/)
+assert.match(motion,/toggle\.addEventListener\('click'[^]*classList.toggle\('wrong'\)[^]*toggle.ariaChecked = String\(wrong\)[^]*play\(\)/)
+const suppressed = css.match(/\.wrong :is\(([^)]+)\) \{ display: none !important; \}/)?.[1].split(',')
+for (const cue of ['[data-piece=coin]','[data-route=pay] .lit-rail','.note-3','[data-pin="3"]','.paid','[data-piece=token]']) {
+  assert(suppressed?.includes(cue), 'Refusal must hide '+cue)
+}
+assert.match(css,/\[data-route=pay\] \.lit-rail \{ stroke: var\(--g\)/)
+assert.match(home, /class="comparison" hidden[^]*class="matrix"/)
+assert.equal(home.match(/data-off=/g)?.length,3)
+assert.equal(home.match(/class="dot(?: lit)?"/g)?.length,15)
+console.log(`PASS  ${duration} ms, five beats, two layouts, network endpoint, refusal, separate demo and fallback table`)
 
 const renamed = { ...config, family: 'Linden', agentName: 'Birch Runner', shopName: 'Willow Store', noindex: false }
 try {
@@ -223,7 +263,15 @@ try {
     assert(html.includes('· '+name+'">'))
     assert(html.split('<body')[1].includes(name))
   }
-  assert(read('index.html').includes('<b>'+renamed.shopName+'</b>'))
+  for (const page of pages) {
+    const footer = read(page).split('<footer>')[1]
+    for (const name of Object.values(names(renamed))) assert(footer.includes(name))
+  }
+  const renamedHome = read('index.html')
+  for (const name of [renamed.agentName,renamed.shopName]) {
+    assert.equal(renamedHome.split('class="object-name">'+name+'</text>').length,3)
+    assert(renamedHome.includes('Only '+name))
+  }
   for (const page of pages) assert(!read(page).includes(robotTag))
   console.log(`PASS  Rename across all ${generated.length} output files and noindex switch`)
 } finally {

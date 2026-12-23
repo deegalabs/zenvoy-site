@@ -1,61 +1,56 @@
-<div class="purchase-layout">
-  <div class="headline">
-    <h1>Shielded Zcash payments for agents and shops</h1>
-    <p>Follow a page purchase.</p>
-  </div>
-  <section id="purchase" aria-label="Page purchase">
-    <div class="controls" hidden>
-      <div class="readout">
-        <div class="split"><strong data-title></strong><span><span data-position>1</span> of {{count}}</span></div>
-        <p data-caption></p>
-      </div>
-      <div class="transport">
-        <button data-prev>Previous</button><button data-play>Play</button><button data-next>Next</button>
-      </div>
-      <ol class="scenes" aria-label="Scenes">{{buttons}}</ol>
-      <div class="sr" aria-live="polite" aria-atomic="true"></div>
-    </div>
-    <div class="stage">
-      <div class="strip"><span><b>Illustration</b> {{together}}</span>
-        <span class="legend" aria-hidden="true"><span>asks</span><span>answers</span><span>pays</span></span>
-      </div>
-      <div class="drawing">
-        <div class="heads" aria-hidden="true">{{heads}}</div>
-        <ol id="steps" aria-label="Purchase steps">{{rows}}</ol>
-      </div>
-      <button class="expand" aria-expanded="false" aria-controls="steps" hidden>All {{count}} steps</button>
-      <p class="refusal">{{addressCheck}} Nothing leaves the wallet.</p>
-    </div>
-    <button class="alternative" aria-pressed="false" hidden>What if the address is wrong?</button>
-  </section>
+<div class="headline">
+  <h1>Shielded Zcash payments</h1>
+  <p>Watch an agent buy a page from a shop under rules you set.</p>
 </div>
-<div class="grid products">
-  <article class="panel">
-    <div class="art" aria-hidden="true">{{device}}<div class="rules">{{ticks}}</div><span class="sent">ZEC sent</span></div>
+<section id="purchase" aria-label="Page purchase">
+  {{objects}}
+  <div class="stage">
+    <div class="viewport">{{world}}</div>
+    <button class="transport" aria-label="Replay" hidden>
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="2">
+        <path class="again" d="M3 9a7 7 0 1 1 1 5M3 3v6h6"/>
+        <path class="pause" d="M7 3v14M13 3v14" stroke-width="3"/>
+        <path class="resume" d="M5 3l11 7-11 7Z" fill="currentColor"/>
+      </svg>
+    </button>
+  </div>
+  <div class="controls" hidden>
+    <p class="readout" aria-live="polite" aria-atomic="true"><strong></strong> <span></span></p>
+    <div class="beats" role="group" aria-label="Replay a beat">{{buttons}}</div>
+    <button class="alternative" role="switch" aria-checked="false">What if the address is wrong?</button>
+  </div>
+  <p class="stop" hidden>{{stop}}</p>
+  <ol id="steps" aria-label="Purchase steps">{{rows}}</ol>
+</section>
+<div class="products grid">
+  <article>
+    <div class="art">{{device}}</div>
     <p class="kicker">{{agentAudience}}</p>
     <h2><a href="{{agentUrl}}">{{agent}}</a></h2>
     <p>Your agent’s wallet checks your rules before paying for a page.</p>
     <span class="status">{{early}} · No public release</span>
   </article>
-  <article class="panel">
-    <div class="art" aria-hidden="true">{{receipt}}<span class="stamp"><span>Waiting</span><b>Paid</b></span></div>
+  <article>
+    <div class="art">{{receipt}}</div>
     <p class="kicker">{{shopAudience}}</p>
     <h2><a href="{{shopUrl}}"><span>{{shopHeading}}</span></a></h2>
-    <p>The checkout would issue invoices and check payments before your shop delivers a page.</p>
+    <p>Your shop would issue invoices and check payments before delivering pages.</p>
     <span class="status">{{stage}}</span>
   </article>
 </div>
 <section id="together">
   <h2>{{comparisonTitle}}</h2>
-  <p>{{definition}} Neither tool requires the other. {{walletBuyer}}</p>
+  <div class="comparison" hidden>
+    <div role="group" aria-label="Products">{{options}}</div>
+    <p aria-live="polite"></p>
+    {{mini}}
+  </div>
   <table class="matrix">
     <thead><tr><th scope="col">Tools</th>{{laneLabels}}</tr></thead>
     <tbody>{{matrix}}</tbody>
   </table>
 </section>
-<section id="status">
-  <h2>Status</h2>
-  <p><strong>{{testnet}} {{warning}}</strong></p>
-  <p>{{sellers}} {{deployed}}</p>
-  <nav aria-label="Learn more"><a href="{{docsUrl}}">Docs</a></nav>
+<section id="status" aria-label="Status">
+  <strong>{{testnet}} {{warning}}</strong>
+  <span>{{together}}</span>
 </section>

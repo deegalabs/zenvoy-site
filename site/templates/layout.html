@@ -23,12 +23,39 @@
     {{content}}
   </main>
   <footer>
-    <span>by DeegaLabs</span>
-    <nav aria-label="Footer">
-      <a href="{{homeUrl}}#together">{{comparisonTitle}}</a>
-      <a href="{{shopUrl}}#privacy">{{privacyTitle}}</a>
+    <div class="close">
+      <p>Your agent asks. <br>Your rules decide.</p>
+      <div class="actions">
+        <a href="{{agentUrl}}">{{agent}}</a>
+        <a href="{{shopUrl}}"><span>{{shopHeading}}</span></a>
+      </div>
+    </div>
+    <div class="columns">
+      <nav aria-label="Products">
+        <strong>Products</strong>
+        <a href="{{agentUrl}}">{{agent}}</a>
+        <a href="{{shopUrl}}"><span>{{shopHeading}}</span></a>
+      </nav>
+      <nav aria-label="Understand">
+        <strong>Understand</strong>
+        <a href="{{homeUrl}}#together">{{comparisonTitle}}</a>
+        <a href="{{shopUrl}}#privacy">{{privacyTitle}}</a>
+        <a href="{{agentUrl}}#isolation">{{isolationTitle}}</a>
+      </nav>
+      <div>
+        <strong>Status</strong>
+        <p>{{testnet}} {{warning}}</p>
+        <a href="{{docsUrl}}">Docs</a>
+      </div>
+    </div>
+    <div class="signature">
+      <svg class="name" aria-hidden="true" viewBox="0 0 1000 179">
+        <text x="0" y="218" textLength="1000" lengthAdjust="spacingAndGlyphs">{{family}}</text>
+      </svg>
+      <svg width="42" height="42" viewBox="0 0 48 48" aria-hidden="true"><use href="#mark"/></svg>
+      <span>by DeegaLabs</span>
       <a href="#top">Back to top</a>
-    </nav>
+    </div>
   </footer>
 </body>
 </html>

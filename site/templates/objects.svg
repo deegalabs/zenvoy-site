@@ -1,0 +1,132 @@
+<svg class="library" aria-hidden="true" width="0" height="0" fill="none">
+<defs>
+  <linearGradient id="steel" x1="0" y1="0" x2=".7" y2="1">
+    <stop stop-color="#98a6bc"/><stop offset=".33" stop-color="#505b70"/><stop offset=".74" stop-color="#303744"/><stop offset="1" stop-color="#191e28"/>
+  </linearGradient>
+  <linearGradient id="rim">
+    <stop stop-color="#242a35"/><stop offset=".04" stop-color="#596478"/><stop offset=".18" stop-color="#353e50"/>
+    <stop offset=".46" stop-color="#171b24"/><stop offset=".50" stop-color="#566174"/><stop offset=".54" stop-color="#202632"/>
+    <stop offset=".96" stop-color="#0b0d11"/><stop offset="1" stop-color="#424d60"/>
+  </linearGradient>
+  <linearGradient id="ceramic" x2="0" y2="1">
+    <stop stop-color="#fff"/><stop offset=".6" stop-color="#d7e0ef"/><stop offset="1" stop-color="#78869c"/>
+  </linearGradient>
+  <radialGradient id="glass" cx=".25" cy=".06" r=".98">
+    <stop stop-color="#424e61"/><stop offset=".67" stop-color="#101621"/><stop offset="1" stop-color="#030509"/>
+  </radialGradient>
+  <radialGradient id="contact"><stop stop-color="#010206"/><stop offset=".55" stop-color="#010208" stop-opacity=".8"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  <ellipse id="shadow" rx="135" ry="65" fill="url(#contact)"/>
+  <g id="base" stroke="#717e92" stroke-width=".9">
+    <path d="M-100-2v10q0 4 7 8l83 48q10 6 20 0l83-48q7-4 7-8V-2" fill="url(#rim)"/>
+    <rect transform="matrix(.866 .5 -.866 .5 0 0)" width="120" height="120" x="-60" y="-60" rx="10" fill="url(#steel)" stroke="#a6b0c1"/>
+    <rect transform="matrix(.866 .5 -.866 .5 0 0)" width="112" height="112" x="-56" y="-56" rx="7" stroke="#8e9cb0" opacity=".6"/>
+    <path d="M-88 11l42 24M-42 37l13 7" stroke="#070911" stroke-width="4" stroke-dasharray="2 2"/>
+    <path d="M64 25l18-10" stroke="#bcc8da" stroke-width="2"/>
+  </g>
+  <g id="page" stroke-linejoin="round">
+    <path d="M-16-22H6L16-12V22H-16Z" fill="url(#ceramic)" stroke="#fff" stroke-width="1.5"/>
+    <path d="M6-22v10h10" fill="#7d8ca5"/>
+    <path d="M-10-6H10M-10 0H10M-10 6H3" stroke="#323c4a" stroke-width="2.5"/>
+  </g>
+  <g id="terminal">
+    <use href="#base" y="29"/>
+    <g stroke-linejoin="round" stroke="#7a879b">
+      <path d="M-83-70l43-25q7-4 14 0l88 51q9 5 9 14v61L26 57Z" fill="url(#steel)"/>
+      <path d="M26-8l44-25v65L26 57Z" fill="url(#rim)"/>
+      <path d="M-76-73L-33-97 61-43" stroke="#b3bfd1"/>
+      <g transform="matrix(.866 .5 0 1 -86 -76)">
+        <rect width="130" height="83" rx="10" fill="url(#steel)" stroke="#95a2b5"/>
+        <rect x="6" y="6" width="118" height="71" rx="7" fill="#111620"/>
+        <rect x="10" y="9" width="110" height="65" rx="6" fill="url(#glass)" stroke="#05070b" stroke-width="4"/>
+        <path d="M19 15H108L53 68H17Z" fill="white" stroke="none" opacity=".045"/>
+        <path d="M29 29l14 12-14 12M53 54h26" stroke="#f9fbff" stroke-width="6"/>
+        <path d="M96 80h12" stroke="#e7f6ff" stroke-width="2"/>
+      </g>
+      <path d="M35-6v23m5-26v23m5-26v23m5-26v23m5-26v23m5-26v23" stroke="#080b10" stroke-width="3"/>
+      <g transform="matrix(.866 .5 -.866 .5 -48 9)">
+        <rect width="91" height="34" rx="3" fill="#0c1016"/>
+        <path d="M5 6H86M5 13H86M5 20H86M5 27H24M68 27H86" stroke-width="5" stroke-dasharray="6 2" stroke="#909db0"/>
+        <path d="M29 27H64" stroke="url(#ceramic)" stroke-width="5"/>
+      </g>
+    </g>
+  </g>
+  <g id="awning">
+    <path d="M0 0h20v20H0Z" fill="currentColor"/>
+    <path d="M0 20h20v5a10 9 0 0 1-20 0Z" fill="currentColor"/>
+    <path d="M0 20h20v5a10 9 0 0 1-20 0Z" fill="#000" opacity=".28"/>
+    <path d="M0 20h20" stroke="#fff" opacity=".48"/>
+  </g>
+  <g id="kiosk">
+    <use href="#base" y="28"/>
+    <g stroke="#838fa3" stroke-linejoin="round">
+      <path d="M-83-53L0-100 83-53V26L0 74-83 26Z" fill="url(#rim)"/>
+      <path d="M-83-53L0-5V74L-83 26Z" fill="url(#steel)"/>
+      <g transform="matrix(.866 -.5 0 1 0 -5)">
+        <rect x="6" y="8" width="84" height="55" fill="#060911"/>
+        <path d="M10 60V12H87" stroke="#353f50" stroke-width="5"/>
+        <path d="M3 61h90v7H3Z" fill="url(#ceramic)"/>
+        <path d="M3 68h90v6H3Z" fill="#1a202b"/>
+      </g>
+      <g transform="matrix(.866 .5 0 1 -83 -53)">
+        <path d="M12 72V24H79V72Z" fill="url(#glass)"/>
+        <path d="M16 28H75L33 69H16Z" fill="#ffffff" opacity=".1"/>
+        <path d="M46 24V72" stroke-width="4"/>
+      </g>
+      <path d="M-92-58l89-51 91 52L0-4-92-58Z" fill="url(#steel)" stroke="#bec7d5"/>
+      <path d="M-92-58V-46L0 8V-4Z" fill="url(#rim)"/>
+      <path d="M-72-58l69-40 71 41L0-17Z" stroke="#b4bfd0" opacity=".55"/>
+      <path d="M-61-58l58-34 60 35L0-24Z" stroke="#1a202c"/>
+      <path d="M0-5L19 5V19L0 8Z" fill="#242d3c"/>
+    </g>
+    <g transform="matrix(.866 -.5 .84 .55 0 -5)">
+      <path d="M0 0H100V20H0Z" fill="#cdd8e9"/>
+      <path d="M0 0H20V20H0ZM40 0H60V20H40ZM80 0H100V20H80Z" fill="#394458"/>
+      <path d="M0 0H100" stroke="#eff5ff"/>
+    </g>
+    <g transform="matrix(.866 -.5 0 1 16.8 -14)" color="#425069">
+      <use href="#awning"/><use href="#awning" x="20" color="#fcfdff"/><use href="#awning" x="40"/>
+      <use href="#awning" x="60" color="#fcfdff"/><use href="#awning" x="80"/>
+    </g>
+  </g>
+  <g id="vault">
+    <use href="#base" y="22"/>
+    <use href="#base" y="7"/>
+    <path d="M-83-22v26a83 47 0 0 0 166 0v-26" fill="url(#rim)" stroke="#7f899a"/>
+    <path d="M-82-13a82 46 0 0 0 164 0M-82-3a82 46 0 0 0 164 0" stroke="#090d13" stroke-width="5"/>
+    <path d="M-82-8a82 46 0 0 0 164 0" stroke="#a1afc3" stroke-width="3" stroke-dasharray="2 5"/>
+    <g transform="translate(0 -22) scale(1 .577)">
+      <circle r="83" fill="url(#steel)" stroke="#bbc5d6"/>
+      <circle r="77" stroke="#222937" stroke-width="6"/>
+      <circle r="77" stroke="#8f99ad" stroke-dasharray="2 4" stroke-width="5"/>
+      <circle r="67" stroke="#b7c0cf" stroke-width="2"/>
+      <circle r="61" fill="url(#rim)" stroke="#0a0e14" stroke-width="4"/>
+      <circle r="52" fill="#020306"/>
+    </g>
+  </g>
+  <g id="lid" transform="translate(0 -22) scale(1 .577)">
+    <circle r="58" fill="url(#steel)" stroke="#9aa6ba" stroke-width="2"/>
+    <path d="M0 0v-58M0 0l50-29M0 0l50 29M0 0v58M0 0l-50 29M0 0l-50-29" stroke="#0a0c12" stroke-width="3"/>
+    <circle r="43" fill="url(#rim)" stroke="#8390a5"/>
+    <circle r="39" cy="-5" fill="url(#steel)" stroke="#bec7d9"/>
+    <circle r="32" cy="-5" fill="#10151f" stroke="#727e92"/>
+    <path d="M-6-3a11 11 0 1 1 12 0l4 17h-20Z" fill="url(#ceramic)"/>
+  </g>
+  <g id="account">
+    <use href="#base" y="11"/><use href="#base" y="-5"/>
+    <g transform="matrix(.866 .5 -.866 .5 0 -7)">
+      <rect x="-41" y="-42" width="82" height="84" rx="8" fill="#131c28" stroke="#98afcd" stroke-width="2"/>
+      <path d="M-30-24H30M-30-14H9M-30 0H-10M-30 10H8M-30 22H-5" stroke="#7f94ac" stroke-width="5"/>
+      <path d="M14 14h18M23 5v18" stroke="#bcdffb" stroke-width="5"/>
+    </g>
+  </g>
+  <linearGradient id="bullion" x2=".7" y2="1">
+    <stop stop-color="#fff3af"/><stop offset=".38" stop-color="#ffcd44"/><stop offset="1" stop-color="#d88901"/>
+  </linearGradient>
+  <g id="coin" transform="rotate(-18) scale(.88 1)">
+    <circle cx="6" cy="3" r="30" fill="#a66605" stroke="#ffd679" stroke-width="2"/>
+    <circle r="30" fill="url(#bullion)" stroke="#fff1bb" stroke-width="2"/>
+    <circle r="25" stroke="#ad6d07" stroke-width="2"/>
+    <path d="M-11-12H11L-11 12H11M0-12V-19M0 12V19" stroke="#4f3300" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+</defs>
+</svg>
