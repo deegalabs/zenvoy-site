@@ -20,19 +20,62 @@
 </section>
 <section id="isolation">
   <h2>If the agent is hijacked</h2>
-  <div class="grid">
-    <div class="panel">
+  <div class="grid isolation">
+    <div class="picker">
+      <figure id="accounts">
+        <div class="boundary">
+          <div class="source">
+            <h3>Agent's account</h3>
+            <span data-action>{{readKey}}</span>
+            <div class="attempt"><span class="clip"><span class="wire"></span></span></div>
+            <span class="gate">Rules</span>
+          </div>
+          <div class="daemon">
+            <h3>Daemon's account</h3>
+            <ul>
+              <li class="target">Spending key</li>
+              <li>Limits</li>
+              <li>Spending record</li>
+              <li>Saved payment address</li>
+            </ul>
+          </div>
+        </div>
+        <figcaption>
+          <strong>{{condition}}</strong>
+          <a href="#setup">Required setup</a>
+          <a href="#evidence">Evidence</a>
+        </figcaption>
+      </figure>
+      <ul class="attempts">
+        <li><button aria-controls="accounts" aria-pressed="true">
+          <b>{{readKey}}</b>
+          <span>The agent account cannot read the spending key.</span>
+        </button></li>
+        <li><button aria-controls="accounts" aria-pressed="false">
+          <b>Raise the limit</b>
+          <span>Only the owner sets limits. The agent cannot raise them.</span>
+        </button></li>
+        <li><button aria-controls="accounts" aria-pressed="false">
+          <b>Erase the spending record</b>
+          <span>The daemon records spending. The agent cannot reset its spending history.</span>
+        </button></li>
+        <li><button aria-controls="accounts" aria-pressed="false">
+          <b>Change the payment address</b>
+          <span>A different address stops the payment. {{addressCheck}}</span>
+        </button></li>
+        <li><button aria-controls="accounts" aria-pressed="false" data-allowance>
+          <b>Spend the allowance</b>
+          <span>The agent can spend its full allowance.</span>
+        </button></li>
+      </ul>
+      <div class="sr" aria-live="polite" aria-atomic="true"></div>
+    </div>
+    <div class="panel" id="setup">
       <h3>Required setup</h3>
       <p>The daemon holds the spending key, which authorizes payments. The agent can pay without access to that key.</p>
-      <p>This holds only with this setup. Use native Linux, not WSL, macOS or Windows. The agent runs under its own account. That account is not the daemon's account and not the account you log in with. It has no path to root: no sudo or doas rights and no control of Docker or another container runtime. It cannot read the daemon's logs. The daemon and its scripts are installed from a folder only root can write. The Docker Compose setups are outside this claim.</p>
+      <p>{{condition}} Use native Linux, not WSL, macOS or Windows. The agent runs under its own account. That account is not the daemon's account and not the account you log in with. It has no path to root: no sudo or doas rights and no control of Docker or another container runtime. It cannot read the daemon's logs. The daemon and its scripts are installed from a folder only root can write. The Docker Compose setups are outside this claim.</p>
       <p class="gloss">WSL means Windows Subsystem for Linux. Root is the system administrator account.</p>
     </div>
-    <ul class="checks">
-      <li><h3>Separate accounts</h3><p>The agent account cannot read the spending key.</p></li>
-      <li><h3>Only the owner sets limits</h3><p>The agent cannot raise them.</p></li>
-      <li><h3>The daemon records spending</h3><p>The agent cannot reset its spending history.</p></li>
-      <li><h3>The payment address must match</h3><p>A different address stops the payment.</p></li>
-    </ul>
   </div>
 </section>
 <section id="evidence">
@@ -45,7 +88,7 @@
 </section>
 <section id="limits">
   <h2>Limits</h2>
-  <ul class="grid trio limits"><li>{{risk}}</li><li>{{visibility}}</li><li>You can pause new payments. You cannot recall a payment once the daemon sends it.</li></ul>
+  <ul class="grid limits"><li>{{visibility}}</li><li>You can pause new payments. You cannot recall a payment once the daemon sends it.</li></ul>
 </section>
 <div class="panel cross">
   <div><h2>Do you sell pages?</h2><p>The shop checkout is in development.</p></div>

@@ -92,6 +92,25 @@ const setup = read('402/index.html').split('id="isolation"')[1].split('</section
 for (const term of ['spending key','native Linux','WSL','sudo','doas','container runtime','logs','only root','Docker Compose']) {
   assert(setup.includes(term), 'Missing setup condition '+term)
 }
+const picture = setup.match(/<figure id="accounts"[^>]*>([^]*?)<\/figure>/)?.[1]
+assert(picture, 'Missing shared account picture')
+for (const text of ["Agent's account", "Daemon's account", 'Spending key', 'Limits', 'Spending record',
+  'Saved payment address', 'Rules', 'This holds only with this setup.', 'href="#setup"', 'href="#evidence"']) {
+  assert(picture.includes(text), 'Missing in account picture: '+text)
+}
+const attempts = [...setup.matchAll(/<button [^>]*aria-controls="accounts"[^>]*>([^]*?)<\/button>/g)]
+assert.equal(attempts.length, 5)
+assert.deepEqual(attempts.map(([tag]) => tag.includes('aria-pressed="true"')), [true,false,false,false,false])
+for (const [i, outcome] of [
+  'The agent account cannot read the spending key.', 'The agent cannot raise them.',
+  'The agent cannot reset its spending history.', 'A different address stops the payment.',
+  'The agent can spend its full allowance.'
+].entries()) assert(attempts[i][1].includes(outcome))
+assert.match(attempts[4][0], /data-allowance/)
+assert.doesNotMatch(setup, /\shidden[ =>]|✓/)
+assert.match(setup, /The saved address sits in the daemon's account\. A request with a different address is refused\./)
+assert.match(setup, /id="setup"[^]*Required setup[^]*This holds only with this setup\. Use native Linux/)
+console.log('PASS  Five visible attempts, account boundary, setup and evidence')
 const pay = read('pay/index.html')
 assert.match(pay, /Hackathon demo design[^]*DeegaLabs team would hold the ZEC[^]*mock dollar tokens on BSC testnet/)
 assert.match(pay, /have not run together end to end/)

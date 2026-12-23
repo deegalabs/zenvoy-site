@@ -24,7 +24,7 @@
         <ol id="steps" aria-label="Purchase steps">{{rows}}</ol>
       </div>
       <button class="expand" aria-expanded="false" aria-controls="steps" hidden>All {{count}} steps</button>
-      <p class="refusal">The saved address sits in the daemon's account. A request with a different address is refused. Nothing leaves the wallet.</p>
+      <p class="refusal">{{addressCheck}} Nothing leaves the wallet.</p>
     </div>
     <button class="alternative" aria-pressed="false" hidden>What if the address is wrong?</button>
   </section>

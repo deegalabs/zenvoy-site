@@ -139,3 +139,28 @@ if (!reduced.matches) {
     onceVisible(card, () => card.classList.replace('pending', 'animate'))
   }
 }
+
+function isolation(picker) {
+  const picture = picker.querySelector('#accounts')
+  const targets = picture.querySelectorAll('.daemon li')
+  const buttons = picker.querySelectorAll('.attempts button')
+  const reset = () => picture.classList.remove('playing')
+  picture.addEventListener('animationend', reset)
+  reduced.addEventListener('change', reset)
+
+  buttons.forEach((button, index) => button.addEventListener('click', () => {
+    buttons.forEach(item => { item.ariaPressed = String(item === button) })
+    targets.forEach((item, i) => item.classList.toggle('target', i === index))
+    picture.querySelector('[data-action]').textContent = button.querySelector('b').textContent
+    picker.querySelector('[aria-live]').textContent = button.querySelector('span').textContent
+    picture.classList.toggle('allowed', button.hasAttribute('data-allowance'))
+    reset()
+    if (!reduced.matches) {
+      void picture.offsetWidth
+      picture.classList.add('playing')
+    }
+  }))
+}
+
+const picker = document.querySelector('#isolation .picker')
+if (picker) isolation(picker)
