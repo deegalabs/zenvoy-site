@@ -21,8 +21,6 @@ export function build(settings = config) {
   const raw = names(settings)
   const { family, agent, shop } = Object.fromEntries(
     Object.entries(raw).map(([key, value]) => [key, escape(value)]))
-  const wordmark = name => name.startsWith(family)
-    ? family + '<span class="gold">' + name.slice(family.length) + '</span>' : name
   const base = escape(settings.baseUrl.replace(/\/$/, ''))
   const routes = { home: base + '/', agent: base + '/402/', shop: base + '/pay/', docs: base + '/docs/' }
   const link = (url, label) => `<a href="${url}">${label}</a>`
@@ -33,7 +31,6 @@ export function build(settings = config) {
 
   const fields = {
     family, agent, shop, homeUrl: routes.home, agentUrl: routes.agent, shopUrl: routes.shop, docsUrl: routes.docs,
-    agentLogo: wordmark(agent), shopLogo: wordmark(shop),
     mark: template('mark.svg'), device: template('device.svg'), receipt: template('receipt.svg'),
     checkout: checkoutUrl ? `<a class="button" href="${escape(checkoutUrl)}">See the demo checkout</a>` : '',
     robots: settings.noindex === false ? '' : '<meta name="robots" content="noindex">',
@@ -43,7 +40,10 @@ export function build(settings = config) {
     refunds: 'There are no refunds.',
     testnet: 'Testnet only.',
     worth: 'The token has no value.',
-    comparisonTitle: 'How the two fit together',
+    comparisonTitle: 'Alone or together',
+    sellers: `So far, ${agent} has paid only test sellers run by the project.`,
+    deployed: 'Both contracts are on BSC testnet.',
+    memo: 'a short note sent with the payment',
     privacyTitle: 'Who sees what',
     early: 'Pre-alpha',
     stage: 'In development',
@@ -66,7 +66,6 @@ export function build(settings = config) {
       'M4 7h4m4 0h8M4 17h8m4 0h4M8 5h4v4H8zm4 10h4v4h-4z',
       'M5 6h14L5 18h14M12 3v3m0 12v3']
   }
-  fields.options = render('options.html', fields)
   // Repeat the column headings visually when each row stacks on mobile.
   const table = render('visibility.html', fields)
   const columns = [...table.matchAll(/<th role="columnheader" scope="col">([^<]+)/g)].slice(1)
@@ -94,7 +93,7 @@ export function build(settings = config) {
     const nav = Object.entries({ agent, shop, docs: 'Docs' })
       .filter(([key]) => id !== key).map(([key, label]) => link(routes[key], label)).join('')
     const html = render('layout.html', {
-      ...fields, content, sectionNav, nav, logo: wordmark(name), name, subject,
+      ...fields, content, sectionNav, nav, name, subject,
       assets: (path.includes('/') ? '../' : '') + 'assets'
     })
     mkdirSync(dirname(join(dist, path)), { recursive: true })

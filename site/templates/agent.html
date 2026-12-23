@@ -1,7 +1,7 @@
 <div class="hero grid">
   <div class="stack">
     <p class="kicker">{{agentAudience}}</p>
-    <h1>Your agent can pay for pages <span class="gold">in Zcash</span></h1>
+    <h1>Your agent can pay for pages in Zcash</h1>
     <p class="lead">{{definition}} You choose the sellers, payment addresses and spending limits. {{agent}} checks each request on your machine.</p>
     <div class="note"><strong>{{early}}. {{testnet}} Build from source.</strong><p>{{warning}}</p></div>
     <div class="actions"><a class="button" href="#evidence">Evidence</a><a href="{{docsUrl}}#agent">Documentation status</a></div>
@@ -16,13 +16,13 @@
     <li class="step"><h3>Check your rules</h3><p>The daemon checks the site, the saved payment address, the price per request and your 24-hour limit. A failed check stops the payment.</p></li>
     <li class="step"><h3>Pay the seller</h3><p>The daemon sends shielded Zcash (ZEC) and returns the seller’s response to your agent. {{shieldAmount}}</p></li>
   </ol>
-  <p class="thin">Sellers must be on your allowed list and accept Zcash in the supported x402 format. So far, {{agent}} has paid only test sellers run by the project. No public seller has been tested.</p>
+  <p class="thin">Sellers must be on your allowed list and accept Zcash in the supported x402 format. {{sellers}} No public seller has been tested.</p>
 </section>
 <section id="isolation">
   <h2>If the agent is hijacked</h2>
   <div class="grid">
     <div class="panel">
-      <h3 class="gold">Required setup</h3>
+      <h3>Required setup</h3>
       <p>The daemon holds the spending key, which authorizes payments. The agent can pay without access to that key.</p>
       <p>This holds only with this setup. Use native Linux, not WSL, macOS or Windows. The agent runs under its own account. That account is not the daemon's account and not the account you log in with. It has no path to root: no sudo or doas rights and no control of Docker or another container runtime. It cannot read the daemon's logs. The daemon and its scripts are installed from a folder only root can write. The Docker Compose setups are outside this claim.</p>
       <p class="gloss">WSL means Windows Subsystem for Linux. Root is the system administrator account.</p>
@@ -38,9 +38,9 @@
 <section id="evidence">
   <h2>Evidence</h2>
   <div class="grid trio">
-    <article class="panel"><h3>Isolation checks</h3><strong class="figure gold">20 of 20</strong><p>All checks passed in one run on one cloud virtual machine running native Linux on 2026-11-24.</p></article>
-    <article class="panel"><h3>Proof and signature</h3><strong class="figure gold">About 1.8 s</strong><p>One run on an i7-8750H under WSL2 with the proving key already loaded. The proof alone took about 1.7 s (median of 5 runs on the same machine).</p></article>
-    <article class="panel"><h3>Full paid request</h3><strong class="figure gold">25.9 s</strong><p>Median of 20 local runs on a Ryzen 7 5700X3D. The test record is dated 2026-11-20.</p></article>
+    <article class="panel"><h3>Isolation checks</h3><strong class="figure">20 of 20</strong><p>All checks passed in one run on one cloud virtual machine running native Linux on 2026-11-24.</p></article>
+    <article class="panel"><h3>Proof and signature</h3><strong class="figure">About 1.8 s</strong><p>One run on an i7-8750H under WSL2 with the proving key already loaded. The proof alone took about 1.7 s (median of 5 runs on the same machine).</p></article>
+    <article class="panel"><h3>Full paid request</h3><strong class="figure">25.9 s</strong><p>Median of 20 local runs on a Ryzen 7 5700X3D. The test record is dated 2026-11-20.</p></article>
   </div>
 </section>
 <section id="limits">
@@ -49,5 +49,5 @@
 </section>
 <div class="panel cross">
   <div><h2>Do you sell pages?</h2><p>The shop checkout is in development.</p></div>
-  <a href="{{shopUrl}}">{{shop}} →</a>
+  <a href="{{shopUrl}}">{{shop}}</a>
 </div>

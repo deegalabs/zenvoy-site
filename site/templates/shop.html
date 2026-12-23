@@ -1,22 +1,22 @@
 <div class="hero grid">
   <div class="stack">
     <p class="kicker">{{shopAudience}}</p>
-    <h1>Zcash checkout <span class="gold">for shops</span></h1>
-    <p class="lead">Buyers would pay in shielded Zcash (ZEC). {{shieldAmount}} With Receive ZEC, payments would go straight to your shop’s wallet. This is the product default. It is not built yet.</p>
+    <h1>Zcash checkout for shops</h1>
+    <p class="lead">Buyers would pay in shielded Zcash (ZEC). {{shieldAmount}}</p>
     <div class="note"><strong>{{stage}}. {{testnet}}</strong><p>{{warning}}</p></div>
     {{checkout}}
   </div>
   <div class="dotted">
     <div class="panel invoice">
       <div class="split"><span class="label">Demo invoice</span><span class="tag">Testnet</span></div>
-      <div><h2>Market report</h2><span>Example shop</span></div>
+      <div><h2>Market page</h2><span>Example shop</span></div>
       <div class="thin">
         <b class="gold">Buyer would pay</b>
         <strong class="figure">0.0412 ZEC</strong>
         <span>Shielded · Zcash testnet</span>
       </div>
       <div class="tear">
-        <b class="gold">Hackathon demo payout</b>
+        <b>Hackathon demo payout</b>
         <strong class="figure">2.00 tUSDT</strong>
         <span>Mock dollar token · BNB Smart Chain testnet</span>
       </div>
@@ -24,7 +24,16 @@
     </div>
   </div>
 </div>
-{{options}}
+<section id="payment">
+  <h2>How the shop would be paid</h2>
+  <article class="panel">
+    <span class="tag dashed">Hackathon demo design</span>
+    <h3>Receive a mock dollar token</h3>
+    <p>The DeegaLabs team would hold the ZEC and pay the shop from its own supply of mock dollar tokens on BSC testnet. {{worth}}</p>
+    <p>The team would see the amount, time, shop and invoice memo, {{memo}}.</p>
+    <p class="thin">The shop would rely on the team to pay. The payout would be public. Its amount and time could link the two transfers.</p>
+  </article>
+</section>
 <section id="sale">
   <h2>How a sale would work</h2>
   <ol class="grid trio">
@@ -42,7 +51,7 @@
   <div class="grid trio progress">
     <article class="panel highlighted">
       <h3 class="tag">Deployed</h3>
-      <p>Both contracts are on BSC testnet.</p>
+      <p>{{deployed}}</p>
       {{contracts}}
       <p>The explorer has not verified the source code yet. The team sent one test payout by hand. No Zcash payment has triggered a payout yet.</p>
     </article>
@@ -63,14 +72,15 @@
   <div class="grid trio">
     <div><h3>Shielded payment</h3><p>{{shield}} The transaction time and fee are visible.</p></div>
     <div><h3>Public demo payout</h3><p>On BSC testnet, anyone could see the shop address, amount and time. The amount and time could link a payout to a request someone observed.</p></div>
-    <div><h3>Exact match</h3><p>{{match}} The invoice code in the memo or its digital fingerprint would also identify it. Payout alone would not prove delivery.</p></div>
+    <div><h3>Exact match</h3><p>{{match}} The invoice memo or its digital fingerprint would also identify it. Payout alone would not prove delivery.</p></div>
   </div>
 </section>
+{{table}}
 <section id="undecided">
   <h2>Not decided yet</h2>
   <ul class="grid trio limits"><li>What fees would apply?</li><li>Where would the exchange rate come from?</li></ul>
 </section>
 <div class="panel cross">
   <div><h2>Do your buyers use agents?</h2><p>{{together}}</p></div>
-  <a href="{{agentUrl}}">{{agent}} →</a>
+  <a href="{{agentUrl}}">{{agent}}</a>
 </div>

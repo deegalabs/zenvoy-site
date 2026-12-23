@@ -4,14 +4,14 @@
     <article class="panel">
       <div class="art">{{device}}</div>
       <p class="kicker">{{agentAudience}}</p>
-      <h2><a href="{{agentUrl}}"><span>{{agentLogo}}</span><span aria-hidden="true">→</span></a></h2>
+      <h2><a href="{{agentUrl}}"><span>{{agent}}</span><span aria-hidden="true">→</span></a></h2>
       <p>{{definition}} It can pay for pages within your spending limits.</p>
       <span class="status">{{early}} · No public release</span>
     </article>
     <article class="panel">
       <div class="art">{{receipt}}</div>
       <p class="kicker">{{shopAudience}}</p>
-      <h2><a href="{{shopUrl}}"><span>{{shopLogo}}</span><span aria-hidden="true">→</span></a></h2>
+      <h2><a href="{{shopUrl}}"><span>{{shop}}</span><span aria-hidden="true">→</span></a></h2>
       <p>Your shop would sell pages. Buyers could pay from a Zcash wallet without an agent.</p>
       <span class="status">{{stage}}</span>
     </article>
@@ -27,5 +27,3 @@
   <p>The agent would request a page. The shop would send an invoice in x402, a format for payment details. {{agent}} would check your rules and pay in Zcash (ZEC). {{shop}} would detect the payment. The shop would then send the page.</p>
   <p>{{risk}} {{visibility}} {{wallet}} {{refunds}}</p>
 </section>
-{{options}}
-{{table}}
