@@ -16,6 +16,11 @@ build()
 const output = files()
 const pages = output.filter(path => path.endsWith('.html'))
 assert.deepEqual(pages.sort(), ['402/index.html','404.html','docs/index.html','index.html','pay/index.html'])
+const script = 'assets/motion.js'
+assert.deepEqual(output.filter(path => /\.[cm]?js$/i.test(path)), [script])
+const motion = read(script)
+assert.doesNotMatch(motion, /innerHTML|outerHTML|insertAdjacentHTML|document\s*\.\s*write|DOMParser|fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|(?:import|Function)\s*\(|eval|localStorage|sessionStorage|indexedDB|cookie|location|URLSearchParams|\.\s*style\b/i)
+for (const name of Object.values(names(config))) assert(!motion.includes(name))
 const ids = new Map()
 for (const page of pages) {
   const html = read(page)
@@ -32,8 +37,14 @@ for (const page of pages) {
   }
   assert(html.includes('href="#content"') && html.includes('by DeegaLabs'))
   assert.equal(html.includes(robotTag), config.noindex !== false)
-  assert.match(html, /http-equiv="Content-Security-Policy" content="default-src 'none';[^"]*script-src 'none'/)
-  assert.doesNotMatch(html, /<(?:base|script|style|form|iframe|object|embed|audio|video|image)\b|\s(?:on\w+|style|srcset|ping|action|poster|background)\s*=|http-equiv="refresh"|\.dc\.html|{{/i)
+  assert.match(html, /http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; script-src 'self'"/)
+  const src = (page.includes('/') ? '../' : '') + script
+  assert.deepEqual(html.match(/<script\b[^>]*>[^]*?<\/script>/gi), [`<script defer src="${src}"></script>`])
+  assert.equal(html.match(/<script\b/gi).length, 1)
+  assert.doesNotMatch(html, /product\s+default|receive\s+ZEC/i)
+  const footer = html.split('<footer>')[1]
+  for (const path of ['/#together', '/pay/#privacy']) assert(footer.includes(path + '"'))
+  assert.doesNotMatch(html, /<(?:base|style|form|iframe|object|embed|audio|video|image)\b|\s(?:on\w+|style|srcset|ping|action|poster|background)\s*=|http-equiv="refresh"|\.dc\.html|{{/i)
 }
 
 // Only navigations to the two explorers and an explicitly configured checkout
@@ -71,7 +82,7 @@ for (const path of output.filter(file => /\.(css|html)$/.test(file))) {
 assert.equal(explorers.size, 2)
 assert.equal(read('pay/index.html').includes('See the demo checkout'), config.checkoutUrl !== null)
 console.log(`PASS  ${pages.length} pages, ${links} links, IDs, anchors, headings, local resources, CSP and indexing`)
-for (const [page, stage] of [['402/index.html',/Pre-alpha/], ['pay/index.html',/In development/]]) {
+for (const [page, stage] of [['index.html', /Pre-alpha[^]*In development/], ['402/index.html',/Pre-alpha/], ['pay/index.html',/In development/]]) {
   const html = read(page)
   for (const phrase of [stage,/Testnet only/,/Not audited by a third party/,/Do not use real funds/]) {
     assert.match(html, phrase)
@@ -81,12 +92,34 @@ const setup = read('402/index.html').split('id="isolation"')[1].split('</section
 for (const term of ['spending key','native Linux','WSL','sudo','doas','container runtime','logs','only root','Docker Compose']) {
   assert(setup.includes(term), 'Missing setup condition '+term)
 }
-for (const page of ['index.html', 'pay/index.html']) {
-  const html = read(page)
-  assert.match(html, /Product default · Not built[^]*Receive ZEC[^]*own wallet[^]*only a viewing key[^]*Hackathon demo design[^]*DeegaLabs team would hold the ZEC/)
-  assert.match(html, /have not run together end to end/)
+const pay = read('pay/index.html')
+assert.match(pay, /Hackathon demo design[^]*DeegaLabs team would hold the ZEC[^]*mock dollar tokens on BSC testnet/)
+assert.match(pay, /have not run together end to end/)
+const privacy = pay.split('id="privacy"')[1].split('</section>')[0]
+assert.match(privacy, /Who sees what/)
+assert.equal(privacy.match(/scope="row"/g).length, 7)
+assert.equal(privacy.match(/role="cell"/g).length, 21)
+console.log('PASS  Warnings, setup, demo payout, visibility table, checkout and two explorer links')
+
+const main = read('index.html').split('<main id="content" tabindex="-1">')[1].split('</main>')[0]
+assert.doesNotMatch(main, /How the shop would be paid|Who sees what|id="(?:privacy|payment)"|<table|\bprivate\b/i)
+const player = main.match(/<section id="purchase"[^>]*>[^]*?<\/section>/)?.[0]
+assert(player)
+assert.match(player, /Illustration[^]*The two products have not run together end to end\./)
+const steps = player.match(/<ol id="steps"[^>]*>([^]*?)<\/ol>/)[1]
+const rows = [...steps.matchAll(/<li data-step="(\d+)"[^>]*>([^]*?)<\/li>/g)]
+assert.deepEqual(rows.map(row => +row[1]), Array.from({ length: 13 }, (_, i) => i + 1))
+for (const [, number, row] of rows) {
+  assert(row.includes('>'+number+'</span>'))
+  assert.match(row, /class="caption">[^<]+<\/span>/)
+  assert.match(row, /class="label-text">[^<]{1,16}<\/span>/)
 }
-console.log('PASS  Warnings, restricted terms, setup, payout order, checkout and two explorer links')
+for (const scene of ['Ask','Charge','Check','Pay','Deliver']) assert(steps.includes('>'+scene+'</span>'))
+assert.match(steps, /price and memo[^]*402: pay first[^]*24-hour limit[^]*invoice address/i)
+assert.match(player, /What if the address is wrong\?[^]*Stops here/i)
+const words = main.replace(player, '').replace(/<[^>]+>/g, ' ').match(/[\p{L}\d]+(?:[’'-][\p{L}\d]+)*/gu).length
+assert(words <= 170, words+' words outside player')
+console.log(`PASS  Local script, 13 static purchase steps, five scenes, ${words} home words outside player`)
 
 const renamed = { ...config, family: 'Linden', agentName: 'Birch Runner', shopName: 'Willow Store', noindex: false }
 try {
