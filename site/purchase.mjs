@@ -1,5 +1,5 @@
 // Lane order defines the columns, endpoints and participation matrix.
-export function purchase({ agent, shop, memo }) {
+export function purchase({ agent, shop, shopHeading, memo }) {
   const lanes = {
     buyer: 'Agent', wallet: agent, store: 'Shop', checkout: shop, network: 'Zcash network'
   }
@@ -35,10 +35,11 @@ export function purchase({ agent, shop, memo }) {
   ]
   const art = { wallet: ['device', '66 37 508 450'], checkout: ['receipt', '6 36 308 208'] }
   const keys = Object.keys(lanes)
+  const heading = key => key === 'checkout' ? shopHeading : lanes[key]
   const heads = keys.map(key => {
     const drawing = art[key]
     const icon = drawing ? `<svg viewBox="${drawing[1]}" fill="none"><use href="#${drawing[0]}"/></svg>` : ''
-    return `<div class="${key}">${icon}<b>${lanes[key]}</b></div>`
+    return `<div class="${key}">${icon}<b>${heading(key)}</b></div>`
   }).join('')
   const buttons = scenes.map(([name], i) =>
     `<li><button aria-label="${name}"${i ? '' : ' aria-current="step"'}><span>${i+1}</span><b>${name}</b></button></li>`
@@ -74,5 +75,5 @@ export function purchase({ agent, shop, memo }) {
       `<td><span class="dot${off.includes(key) ? '' : ' lit'}"><span class="sr">${off.includes(key) ? 'No' : 'Yes'}</span></span></td>`).join('')}</tr>`
   ).join('')
   return { heads, buttons, rows, ticks, matrix, ruleText, count: steps.length,
-    laneLabels: Object.values(lanes).map(name => `<th scope="col">${name}</th>`).join('') }
+    laneLabels: keys.map(key => `<th scope="col">${heading(key)}</th>`).join('') }
 }

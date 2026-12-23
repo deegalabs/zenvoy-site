@@ -103,6 +103,20 @@ console.log('PASS  Warnings, setup, demo payout, visibility table, checkout and 
 
 const main = read('index.html').split('<main id="content" tabindex="-1">')[1].split('</main>')[0]
 assert.doesNotMatch(main, /How the shop would be paid|Who sees what|id="(?:privacy|payment)"|<table role="table"|\bprivate\b/i)
+const cards = main.split('class="grid products"')[1].split('<section')[0]
+for (const path of ['/402/', '/pay/']) assert(cards.includes('<h2><a href="'+config.baseUrl.replace(/\/$/, '')+path+'">'))
+const status = main.split('id="status"')[1].split('</section>')[0]
+assert.deepEqual([...status.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map(m => m[2]), ['Docs'])
+assert.match(status, /The settlement contract and the mock dollar token are on BSC testnet\./)
+const { shop } = names(config)
+if (shop.endsWith(' Pay')) {
+  const heading = shop.slice(0, -3) + '<span class="gold">Pay</span>'
+  assert(cards.includes(heading))
+  assert(main.includes('<b>'+heading+'</b>'))
+  assert(main.includes('<th scope="col">'+heading+'</th>'))
+  assert(pay.includes('<span>'+heading+'</span></a>'))
+  assert(read('docs/index.html').includes('<h2>'+heading+'</h2>'))
+}
 const player = main.match(/<section id="purchase"[^>]*>[^]*?<\/section>/)?.[0]
 assert(player)
 assert.match(player, /Illustration[^]*The two products have not run together end to end\./)
@@ -148,6 +162,7 @@ try {
     assert(html.includes('· '+name+'">'))
     assert(html.split('<body')[1].includes(name))
   }
+  assert(read('index.html').includes('<b>'+renamed.shopName+'</b>'))
   for (const page of pages) assert(!read(page).includes(robotTag))
   console.log(`PASS  Rename across all ${generated.length} output files and noindex switch`)
 } finally {

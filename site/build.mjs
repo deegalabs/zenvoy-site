@@ -30,7 +30,12 @@ export function build(settings = config) {
     throw new Error('The checkout requires an HTTPS URL.')
   }
 
+  const contracts = [
+    ['Settlement contract', '0x4E4fB71156Fbe863531fc77B44da4071dC87a283'],
+    ['Mock dollar token', '0xDD1e1664dC44E4B09F085fF0932fa17836b18cF5']
+  ]
   const fields = {
+    shopHeading: shop.replace(/ (Pay)$/, ' <span class="gold">$1</span>'),
     family, agent, shop, homeUrl: routes.home, agentUrl: routes.agent, shopUrl: routes.shop, docsUrl: routes.docs,
     mark: template('mark.svg'), device: template('device.svg'), receipt: template('receipt.svg'),
     checkout: checkoutUrl ? `<a class="button" href="${escape(checkoutUrl)}">See the demo checkout</a>` : '',
@@ -43,7 +48,7 @@ export function build(settings = config) {
     worth: 'The token has no value.',
     comparisonTitle: 'Alone or together',
     sellers: `So far, ${agent} has paid only test sellers run by the project.`,
-    deployed: 'Both contracts are on BSC testnet.',
+    deployed: `The ${contracts.map(([name]) => name.toLowerCase()).join(' and the ')} are on BSC testnet.`,
     memo: 'a short note sent with the payment',
     privacyTitle: 'Who sees what',
     early: 'Pre-alpha',
@@ -59,10 +64,7 @@ export function build(settings = config) {
     shield: 'A shielded payment hides the buyer’s address, amount and memo from public view.',
     identity: 'The shielded payment hides the buyer’s Zcash address and balance.',
     match: 'Anyone with the invoice key, the ID the contract stores for that invoice, could find the exact payout.',
-    contracts: [
-      ['Settlement contract', '0x4E4fB71156Fbe863531fc77B44da4071dC87a283'],
-      ['Mock dollar token', '0xDD1e1664dC44E4B09F085fF0932fa17836b18cF5']
-    ].map(([label, address]) => link('https://testnet.bscscan.com/address/'+address,
+    contracts: contracts.map(([label, address]) => link('https://testnet.bscscan.com/address/'+address,
       label+' ↗<code>'+address+'</code>')).join('\n'),
     steps: ['M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4',
       'M4 7h4m4 0h8M4 17h8m4 0h4M8 5h4v4H8zm4 10h4v4h-4z',
@@ -97,6 +99,7 @@ export function build(settings = config) {
       .filter(([key]) => id !== key).map(([key, label]) => link(routes[key], label)).join('')
     const html = render('layout.html', {
       ...fields, content, sectionNav, nav, name, subject,
+      wordmark: id === 'shop' ? fields.shopHeading : name,
       assets: (path.includes('/') ? '../' : '') + 'assets'
     })
     mkdirSync(dirname(join(dist, path)), { recursive: true })
