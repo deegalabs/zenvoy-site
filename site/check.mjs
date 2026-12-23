@@ -88,6 +88,19 @@ for (const [page, stage] of [['index.html', /Pre-alpha[^]*In development/], ['40
     assert.match(html, phrase)
   }
 }
+const flow = read('402/index.html').split('id="flow"')[1].split('</section>')[0]
+assert.doesNotMatch(flow, /class="step"|<button|traveller|class="clip"/)
+assert.match(flow, /href="[^"]*\/#purchase"/)
+assert.match(flow, /class="buyer"><b>Agent<\/b>[^]*class="wallet">[^]*href="#device"[^]*class="store"><b>Seller<\/b>/)
+const strip = [...flow.matchAll(/<li data-kind="(\w+)"[^>]*>([^]*?)<\/li>/g)]
+assert.deepEqual(strip.map(row => row[1]), ['asks','asks','answers','checks','pays','asks','answers','answers'])
+for (const [, kind, row] of strip) {
+  assert.equal(row.includes('class="wire"'), kind === 'asks' || kind === 'answers')
+  if (kind === 'pays') assert(!row.includes('Seller'))
+}
+for (const fact of ['HTTP 402', 'x402', '24-hour limit', 'shielded Zcash', 'No public seller has been tested.']) {
+  assert(flow.includes(fact))
+}
 const setup = read('402/index.html').split('id="isolation"')[1].split('</section>')[0]
 for (const term of ['spending key','native Linux','WSL','sudo','doas','container runtime','logs','only root','Docker Compose']) {
   assert(setup.includes(term), 'Missing setup condition '+term)
@@ -110,7 +123,7 @@ assert.match(attempts[4][0], /data-allowance/)
 assert.doesNotMatch(setup, /\shidden[ =>]|✓/)
 assert.match(setup, /The saved address sits in the daemon's account\. A request with a different address is refused\./)
 assert.match(setup, /id="setup"[^]*Required setup[^]*This holds only with this setup\. Use native Linux/)
-console.log('PASS  Five visible attempts, account boundary, setup and evidence')
+console.log('PASS  Static three-lane purchase, five visible attempts, account boundary, setup and evidence')
 const pay = read('pay/index.html')
 assert.match(pay, /Hackathon demo design[^]*DeegaLabs team would hold the ZEC[^]*mock dollar tokens on BSC testnet/)
 assert.match(pay, /have not run together end to end/)

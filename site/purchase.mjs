@@ -35,11 +35,11 @@ export function purchase({ agent, shop, shopHeading, memo }) {
   ]
   const art = { wallet: ['device', '66 37 508 450'], checkout: ['receipt', '6 36 308 208'] }
   const keys = Object.keys(lanes)
-  const heading = key => key === 'checkout' ? shopHeading : lanes[key]
-  const heads = keys.map(key => {
+  const headings = { ...lanes, checkout: shopHeading }
+  const heads = actors => Object.entries(actors).map(([key, name]) => {
     const drawing = art[key]
     const icon = drawing ? `<svg viewBox="${drawing[1]}" fill="none"><use href="#${drawing[0]}"/></svg>` : ''
-    return `<div class="${key}">${icon}<b>${heading(key)}</b></div>`
+    return `<div class="${key}">${icon}<b>${name}</b></div>`
   }).join('')
   const buttons = scenes.map(([name], i) =>
     `<li><button aria-label="${name}"${i ? '' : ' aria-current="step"'}><span>${i+1}</span><b>${name}</b></button></li>`
@@ -47,24 +47,43 @@ export function purchase({ agent, shop, shopHeading, memo }) {
   const ticks = rules.map(([rule]) => `<span><i></i>${rule}</span>`).join('')
   const steps = scenes.flatMap(([name, entries], scene) =>
     entries.map(([from, to, kind, label, caption], index) => ({ name, scene, index, from, to, kind, label, caption })))
-  const rows = steps.map(({ name, scene, index, from, to, kind, label, caption }, i) => {
-    const a = keys.indexOf(from), b = keys.indexOf(to)
-    const check = kind === 'checks'
-    const path = check ? `<span class="rules">${ticks}</span>
-      <span class="stop">Stops here</span>` : `<span class="route" aria-hidden="true">
-        <span class="wire"></span><span class="clip"><span class="wire"></span></span>
-        <span class="traveller"></span></span>`
-    return `<li data-step="${i+1}" data-scene="${scene}" data-kind="${kind}" class="lane-${Math.min(a,b)}${a>b?' reverse':''}${index?'':' first'}">
-      ${index ? '' : `<span class="scene-name">${name}</span>`}
-      ${i === 0 ? '<span class="start">Starts here</span>' : ''}
-      <span class="connection">
+  const local = ({ from, to }, actors) => from === to || !actors[to]
+  const route = (motion = '') => `<span class="route" aria-hidden="true"><span class="wire"></span>${motion}</span>`
+  function connection(step, i, actors, path) {
+    const { from, to, kind, label } = step
+    return `<span class="connection">
         <span class="origin"><span class="number">${i+1}</span>
-          <span class="parties">${lanes[from]}${check ? '' : ` <i aria-hidden="true"></i><span class="sr">to </span>${lanes[to]}`}</span>
+          <span class="parties">${actors[from]}${local(step, actors) ? '' : ` <i aria-hidden="true"></i><span class="sr">to </span>${actors[to]}`}</span>
           <span class="verb">${kind}</span></span>
         <span class="label-text">${label}</span>${path}
-      </span>
+      </span>`
+  }
+
+  const lane = ({ from, to }) => {
+    const a = keys.indexOf(from), b = keys.indexOf(to)
+    return `lane-${Math.min(a,b)}${a>b?' reverse':''}`
+  }
+  const rows = steps.map((step, i) => {
+    const { name, scene, index, kind, caption } = step
+    const check = kind === 'checks'
+    const path = check ? `<span class="rules">${ticks}</span>
+      <span class="stop">Stops here</span>` : route(`<span class="clip"><span class="wire"></span></span>
+        <span class="traveller"></span>`)
+    return `<li data-step="${i+1}" data-scene="${scene}" data-kind="${kind}" class="${lane(step)}${index?'':' first'}">
+      ${index ? '' : `<span class="scene-name">${name}</span>`}
+      ${i === 0 ? '<span class="start">Starts here</span>' : ''}
+      ${connection(step, i, lanes, path)}
       ${i === steps.length-1 ? '<span class="end">Ends here</span>' : ''}
       <span class="caption">${caption}</span>
+    </li>`
+  }).join('\n')
+  // Show payment at the wallet. The seller never replaces the network as its destination.
+  const actors = { buyer: lanes.buyer, wallet: lanes.wallet, store: 'Seller' }
+  const stripSteps = steps.filter(({ from, to, kind }) => actors[from] && (actors[to] || kind === 'pays'))
+  const stripRows = stripSteps.map((step, i) => {
+    const state = local(step, actors)
+    return `<li data-kind="${step.kind}" class="${state ? 'wallet-state' : lane(step)}">
+      ${connection(step, i, actors, state ? '' : route())}
     </li>`
   }).join('\n')
   const combinations = [
@@ -74,6 +93,7 @@ export function purchase({ agent, shop, shopHeading, memo }) {
     `<tr><th scope="row">${name}</th>${keys.map(key =>
       `<td><span class="dot${off.includes(key) ? '' : ' lit'}"><span class="sr">${off.includes(key) ? 'No' : 'Yes'}</span></span></td>`).join('')}</tr>`
   ).join('')
-  return { heads, buttons, rows, ticks, matrix, ruleText, count: steps.length,
-    laneLabels: keys.map(key => `<th scope="col">${heading(key)}</th>`).join('') }
+  return { heads: heads(headings), stripHeads: heads(actors), stripRows,
+    buttons, rows, ticks, matrix, ruleText, count: steps.length,
+    laneLabels: keys.map(key => `<th scope="col">${headings[key]}</th>`).join('') }
 }

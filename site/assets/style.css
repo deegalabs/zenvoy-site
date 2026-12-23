@@ -238,8 +238,9 @@ button[aria-disabled=true] { color: var(--muted); border-color: var(--line); cur
 .alternative[aria-pressed=true] { background: var(--raised); border: 2px solid var(--g); }
 .alternative[aria-pressed=true]::before { content: "× "; color: var(--g); }
 
-.stage {
-  grid-area: 1 / 2 / 4 / 3; align-self: start; background: var(--panel);
+.stage { grid-area: 1 / 2 / 4 / 3; }
+.stage, .flow .drawing {
+  align-self: start; background: var(--panel);
   border-radius: 16px; border: 1px solid var(--line); font-size: .875rem;
 }
 .strip {
@@ -264,8 +265,8 @@ button[aria-disabled=true] { color: var(--muted); border-color: var(--line); cur
 }
 .heads .network b { padding: .375rem; border-block: 1px dashed var(--edge); }
 .heads .network::after { width: 12px; border-inline: 1px dashed var(--edge); }
-#steps { list-style: none; padding: 0 0 24px; }
-#steps li { position: relative; display: grid; grid-template-columns: repeat(10, 1fr); align-items: start; }
+.drawing > ol { list-style: none; padding: 0 0 24px; }
+.drawing > ol > li { position: relative; display: grid; grid-template-columns: repeat(var(--columns, 10), 1fr); align-items: start; }
 #steps li + .first { margin-top: 10px; }
 .connection {
   position: relative; grid-column: var(--start) / span 2; height: 30px;
@@ -312,7 +313,7 @@ button[aria-disabled=true] { color: var(--muted); border-color: var(--line); cur
 .refusal { padding: 1rem; }
 .caption { grid-column: 1/-1; justify-self: center; background: var(--panel); margin: .5rem; padding: .125rem .375rem; }
 @media (width >= 46rem) {
-  .parties, .ready .scene-name, .expand, [data-kind=checks] .label-text { display: none; }
+  #steps .parties, .ready .scene-name, .expand, #steps [data-kind=checks] .label-text { display: none; }
   .scene-name { position: absolute; left: 1rem; top: 2rem; font-weight: bold; }
   .caption { margin-inline: 5rem; }
   .origin { width: max-content; flex-direction: row-reverse; right: auto; left: 10px; transform: translateX(-100%); }
@@ -343,8 +344,8 @@ button[aria-disabled=true] { color: var(--muted); border-color: var(--line); cur
   .scenes button { padding: .25rem; font-size: .875rem; }
   .scenes button span, .heads, .legend, .route { display: none; }
   .strip { padding: .5rem .75rem; line-height: 1.35; }
-  #steps { padding: .25rem .75rem; }
-  #steps li { display: block; }
+  .drawing > ol { padding: .25rem .75rem; }
+  .drawing > ol > li { display: block; }
   #steps li + .first { margin-top: 0; }
   .scene-name { display: block; font-weight: bold; padding-block: .375rem; }
   .connection { display: block; height: auto; min-height: 56px; padding: .25rem .5rem; border-left: var(--stroke) var(--pattern) currentColor; }
@@ -473,6 +474,20 @@ button[aria-disabled=true] { color: var(--muted); border-color: var(--line); cur
   .products p + h2 + p { margin-top: 1.75rem; }
   .art { width: min(31%, 6rem); top: .25rem; transform: none; }
   .art .rules { gap: 2px; }
+}
+
+/* The three-lane summary shares the purchase strokes and phone rows. */
+.flow .heads { grid-template-columns: repeat(3, 1fr); }
+.flow .heads > div::after { bottom: 3.5rem; }
+.flow .drawing > a { display: flex; justify-content: center; text-decoration: underline; border-top: 1px solid var(--line); }
+.summary { --columns: 6; }
+@media (width >= 46rem) {
+  .summary .parties { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .summary .wallet-state .connection {
+    grid-column: 1 / -1; justify-self: center; display: flex; align-items: center;
+    background: var(--panel); gap: .5rem; padding-inline: .5rem;
+  }
+  .wallet-state .origin { position: static; transform: none; }
 }
 
 /* Account boundary. Only a permitted spend continues through the rules. */
