@@ -23,6 +23,7 @@ function purchase(player) {
   const rows = [...player.querySelectorAll('[data-step]')]
   const scenes = [...player.querySelectorAll('.scenes button')]
   const play = find('[data-play]')
+  const playLabel = play.textContent
   const previous = find('[data-prev]')
   const next = find('[data-next]')
   const alternative = find('.alternative')
@@ -56,7 +57,7 @@ function purchase(player) {
     })
     previous.ariaDisabled = String(!position)
     next.ariaDisabled = String(position === last())
-    play.textContent = player.classList.contains('playing') ? 'Pause' : position === last() ? 'Replay' : 'Play'
+    play.textContent = player.classList.contains('playing') ? 'Pause' : position === last() ? 'Replay' : playLabel
   }
 
   function stop() {
@@ -91,8 +92,8 @@ function purchase(player) {
       player.classList.toggle('paused')
       show(position)
     } else {
-      const start = position === last() ? 0 : position + Number(!player.classList.contains('waiting'))
-      run(start, last(), true)
+      const restart = position === last() || player.classList.contains('waiting')
+      run(restart ? 0 : position + 1, last(), true)
     }
   })
   for (const [button, delta] of [[previous, -1], [next, 1]]) {

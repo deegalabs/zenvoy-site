@@ -204,7 +204,8 @@ td > span { display: none; }
 
 /* The list remains the drawing. Only the controls need a script. */
 [hidden] { display: none !important; }
-.sr, .ready .caption, .ready .refusal {
+.ready .refusal { display: none; }
+.sr, .ready .caption {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
@@ -224,10 +225,10 @@ button[aria-disabled=true] { color: var(--muted); border-color: var(--line); cur
 .headline h1 { font-size: clamp(2rem, 3.1vw, 2.9rem); }
 .headline p { color: var(--muted); margin-top: .75rem; }
 .controls { display: flex; flex-direction: column; gap: .5rem; }
-.readout { height: 128px; padding-top: .75rem; border-top: 1px solid var(--line); }
+.readout { height: 128px; padding-top: .5rem; border-top: 1px solid var(--line); }
 .readout strong { font-size: 1.1875rem; }
 .readout .split > span { font: .875rem var(--mono); color: var(--muted); }
-.readout p { margin-top: .375rem; line-height: 1.4; }
+.readout p { margin-top: .25rem; line-height: 1.35; }
 .transport, .scenes { display: grid; gap: .375rem; grid-template-columns: repeat(3, 1fr); }
 [data-play] { background: var(--fg); color: var(--ink); border-color: var(--fg); }
 [data-play]:hover { background: var(--copy); }
@@ -310,7 +311,7 @@ button[aria-disabled=true] { color: var(--muted); border-color: var(--line); cur
 .rules i::after { content: "✓"; font: bold .875rem/1 sans-serif; }
 .wrong [data-kind=checks] .rules span:nth-child(2) i::after { content: "×"; }
 .wrong [data-kind=checks] .rules span:nth-child(n+3) i::after { content: none; }
-.wrong [data-kind=checks] ~ li { opacity: .35; }
+.ready.wrong #steps [data-kind=checks] ~ li { opacity: .35; }
 .refusal { padding: 1rem; }
 .caption { grid-column: 1/-1; justify-self: center; background: var(--panel); margin: .5rem; padding: .125rem .375rem; }
 @media (width >= 46rem) {
@@ -323,7 +324,7 @@ button[aria-disabled=true] { color: var(--muted); border-color: var(--line); cur
   .wrong [data-kind=checks].current .stop { display: block; width: 9em; left: -4.5em; top: -8px; background: var(--panel); }
   .wrong .end { visibility: hidden; }
 }
-@media (66rem <= width < 73rem) {
+@media (66rem <= width < 76rem) {
   .readout p { font-size: .9375rem; }
   .strip { padding-inline: .5rem; font-size: .75rem; }
 }
@@ -386,19 +387,24 @@ button[aria-disabled=true] { color: var(--muted); border-color: var(--line); cur
 :root { --travel: 600ms; --ease: cubic-bezier(.4, 0, .2, 1); }
 .suspended *, .suspended *::after, .suspended *::before,
 .paused *, .paused *::after, .paused *::before { animation-play-state: paused !important; }
-@keyframes wait-to-start { from, to { visibility: hidden; } }
-@keyframes step-time { from, to { visibility: hidden; } }
+@keyframes wait-to-start { from, to { opacity: 0; } }
+@keyframes step-time { from, to { opacity: 0; } }
 @keyframes reveal { from { transform: translateX(calc(-100% * var(--direction))); } }
 @keyframes counter-slide { from { transform: translateX(calc(100% * var(--direction))); } }
 @keyframes arrive { from { opacity: 0; } to { opacity: 1; } }
 @keyframes leave { to { opacity: 0; } }
+#purchase, .products {
+  --interval: 400ms;
+  --tick-time: 200ms;
+  --all-ticks: calc(3 * var(--interval) + var(--tick-time));
+}
 .rules span:nth-child(1) { --tick: 0ms; }
-.rules span:nth-child(2) { --tick: 400ms; }
-.rules span:nth-child(3) { --tick: 800ms; }
-.rules span:nth-child(4) { --tick: 1200ms; }
+.rules span:nth-child(2) { --tick: var(--interval); }
+.rules span:nth-child(3) { --tick: calc(2 * var(--interval)); }
+.rules span:nth-child(4) { --tick: calc(3 * var(--interval)); }
 [data-kind=pays] { --travel: 900ms; --hold: 900ms; }
-[data-kind=checks] { --travel: 1400ms; --hold: 600ms; }
-.wrong [data-kind=checks] { --travel: 600ms; }
+[data-kind=checks] { --travel: var(--all-ticks); --hold: 600ms; }
+.wrong [data-kind=checks] { --travel: calc(var(--interval) + var(--tick-time)); }
 #steps li:has(+ .first) { --break: 300ms; }
 @media (width >= 46rem) {
   .ready .current .number { background: var(--fg); color: var(--ink); }
@@ -411,7 +417,6 @@ button[aria-disabled=true] { color: var(--muted); border-color: var(--line); cur
   @media (width < 46rem) {
     .ready:not(.expanded) #steps .future { opacity: .25; }
   }
-  .ready.wrong #steps [data-kind=checks] ~ li { opacity: .35; }
   .waiting.seen .stage::after { content: ""; position: absolute; animation: wait-to-start 800ms; }
   :is(.playing,.paused) .current::after {
     content: ""; position: absolute;
@@ -427,12 +432,12 @@ button[aria-disabled=true] { color: var(--muted); border-color: var(--line); cur
       animation: leave 1ms var(--travel) forwards;
     }
     &.reverse .traveller::after { left: -4px; right: auto; }
-    .stop { animation: arrive 200ms 400ms backwards; }
+    .stop { animation: arrive var(--tick-time) var(--interval) backwards; }
   }
-  :is(.playing,.paused) .current .rules i::after, .animate .rules i::after { animation: arrive 200ms var(--tick) backwards; }
+  :is(.playing,.paused) .current .rules i::after, .animate .rules i::after { animation: arrive var(--tick-time) var(--tick) backwards; }
   .pending .rules i::after, .pending .sent, .pending .stamp b { opacity: 0; }
   .pending .stamp span { opacity: 1; }
-  .animate .sent { animation: arrive 400ms 1500ms backwards; }
+  .animate .sent { animation: arrive 400ms var(--all-ticks) backwards; }
   .animate .stamp span { animation: pending 1400ms; }
   .animate .stamp b { animation: arrive 300ms 1400ms backwards; }
   @keyframes pending { 0%, 85% { opacity: 1; } }

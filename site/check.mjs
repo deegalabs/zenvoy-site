@@ -118,6 +118,17 @@ for (const scene of ['Ask','Charge','Check','Pay','Deliver']) assert(steps.inclu
 assert.match(steps, /price and memo[^]*402: pay first[^]*24-hour limit[^]*invoice address/i)
 assert.match(player, /What if the address is wrong\?/i)
 assert.match(steps, /Stops here/)
+const payment = rows.filter(([tag]) => tag.includes('data-kind="pays"'))
+assert.equal(payment.length, 1)
+assert.equal(payment[0][1], '7')
+assert.match(payment[0][2], /Zcash network<\/span>/)
+for (const page of [main, pay]) {
+  assert.equal(page.match(/a short note sent with the payment/g)?.length, 1)
+  assert.doesNotMatch(page, /invoice code/i)
+}
+assert.equal(player.match(/<button aria-label=/g).length, 5)
+assert.equal(player.match(/aria-current="step"/g).length, 1)
+assert.match(player, /aria-live="polite"/)
 const words = main.replace(player, '').replace(/<[^>]+>/g, ' ').match(/[\p{L}\d]+(?:[’'-][\p{L}\d]+)*/gu).length
 assert(words <= 170, words+' words outside player')
 console.log(`PASS  Local script, 13 static purchase steps, five scenes, ${words} home words outside player`)
