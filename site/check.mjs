@@ -116,7 +116,8 @@ for (const [, number, row] of rows) {
 }
 for (const scene of ['Ask','Charge','Check','Pay','Deliver']) assert(steps.includes('>'+scene+'</span>'))
 assert.match(steps, /price and memo[^]*402: pay first[^]*24-hour limit[^]*invoice address/i)
-assert.match(player, /What if the address is wrong\?[^]*Stops here/i)
+assert.match(player, /What if the address is wrong\?/i)
+assert.match(steps, /Stops here/)
 const words = main.replace(player, '').replace(/<[^>]+>/g, ' ').match(/[\p{L}\d]+(?:[’'-][\p{L}\d]+)*/gu).length
 assert(words <= 170, words+' words outside player')
 console.log(`PASS  Local script, 13 static purchase steps, five scenes, ${words} home words outside player`)

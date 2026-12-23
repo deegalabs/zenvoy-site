@@ -67,7 +67,7 @@ export function purchase({ agent, shop, memo }) {
   ]
   const matrix = combinations.map(([name, off]) =>
     `<tr><th scope="row">${name}</th>${keys.map(key =>
-      `<td><span class="dot${off.includes(key) ? '' : ' lit'}">${lanes[key]}</span></td>`).join('')}</tr>`
+      `<td><span class="dot${off.includes(key) ? '' : ' lit'}"><span class="sr">${off.includes(key) ? 'No' : 'Yes'}</span></span></td>`).join('')}</tr>`
   ).join('')
   return { heads, buttons, rows, ticks, matrix, count: steps.length,
     laneLabels: Object.values(lanes).map(name => `<th scope="col">${name}</th>`).join('') }

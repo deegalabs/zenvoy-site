@@ -1,7 +1,7 @@
 <div class="purchase-layout">
   <div class="headline">
     <h1>Shielded Zcash payments for agents and shops</h1>
-    <p>Follow a page purchase from request to delivery.</p>
+    <p>Follow a page purchase.</p>
   </div>
   <section id="purchase" aria-label="Page purchase">
     <div class="controls" hidden>
@@ -13,7 +13,6 @@
         <button data-prev>Previous</button><button data-play>Play</button><button data-next>Next</button>
       </div>
       <ol class="scenes" aria-label="Scenes">{{buttons}}</ol>
-      <button class="alternative" aria-pressed="false">What if the address is wrong?</button>
       <div class="sr" aria-live="polite" aria-atomic="true"></div>
     </div>
     <div class="stage">
@@ -27,6 +26,7 @@
       <button class="expand" aria-expanded="false" aria-controls="steps" hidden>All {{count}} steps</button>
       <p class="refusal">The saved address sits in the daemon's account. A request with a different address is refused. Nothing leaves the wallet.</p>
     </div>
+    <button class="alternative" aria-pressed="false" hidden>What if the address is wrong?</button>
   </section>
 </div>
 <div class="grid products">

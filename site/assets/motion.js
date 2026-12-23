@@ -17,3 +17,124 @@ function syncVisibility() {
 }
 document.addEventListener('visibilitychange', syncVisibility)
 syncVisibility()
+
+function purchase(player) {
+  const find = selector => player.querySelector(selector)
+  const rows = [...player.querySelectorAll('[data-step]')]
+  const scenes = [...player.querySelectorAll('.scenes button')]
+  const play = find('[data-play]')
+  const previous = find('[data-prev]')
+  const next = find('[data-next]')
+  const alternative = find('.alternative')
+  const expand = find('.expand')
+  const check = rows.indexOf(find('[data-kind=checks]'))
+  const last = () => player.classList.contains('wrong') ? check : rows.length - 1
+  let position = 0
+  let until = last()
+  let cancel = () => {}
+
+  function show(index, announce = false) {
+    position = index
+    const row = rows[index]
+    const scene = Number(row.dataset.scene)
+    const refused = index === check && last() === check
+    const caption = refused ? find('.refusal') : row.querySelector('.caption')
+    const title = scenes[scene].ariaLabel
+    find('[data-title]').textContent = title
+    find('[data-position]').textContent = row.dataset.step
+    find('[data-caption]').textContent = caption.textContent
+    if (announce) find('[aria-live]').textContent = title + '. ' + caption.textContent
+    rows.forEach((step, i) => {
+      step.classList.toggle('current', i === index)
+      step.classList.toggle('future', i > index)
+      step.classList.toggle('active-scene', step.dataset.scene === row.dataset.scene)
+    })
+    scenes.forEach((button, i) => {
+      if (i === scene) button.setAttribute('aria-current', 'step')
+      else button.removeAttribute('aria-current')
+      button.ariaDisabled = String(i > Number(rows[last()].dataset.scene))
+    })
+    previous.ariaDisabled = String(!position)
+    next.ariaDisabled = String(position === last())
+    play.textContent = player.classList.contains('playing') ? 'Pause' : position === last() ? 'Replay' : 'Play'
+  }
+
+  function stop() {
+    cancel()
+    player.classList.remove('waiting', 'playing', 'paused')
+  }
+
+  function run(start, end, announce) {
+    stop()
+    until = end
+    if (!reduced.matches) {
+      // Flush the previous animation when replaying the same scene.
+      void rows[start].offsetWidth
+      player.classList.add('playing')
+    }
+    show(start, announce)
+  }
+
+  // The CSS clock shares the drawing's timings and pause state.
+  player.addEventListener('animationend', event => {
+    if (event.animationName === 'wait-to-start') run(0, last(), false)
+    if (event.animationName !== 'step-time' || event.target !== rows[position]) return
+    if (position === until) {
+      stop()
+      show(position)
+    } else show(position + 1)
+  })
+
+  play.addEventListener('click', () => {
+    if (player.classList.contains('playing') || player.classList.contains('paused')) {
+      player.classList.toggle('playing')
+      player.classList.toggle('paused')
+      show(position)
+    } else {
+      const start = position === last() ? 0 : position + Number(!player.classList.contains('waiting'))
+      run(start, last(), true)
+    }
+  })
+  for (const [button, delta] of [[previous, -1], [next, 1]]) {
+    button.addEventListener('click', () => {
+      stop()
+      show(Math.max(0, Math.min(last(), position + delta)), true)
+    })
+  }
+  scenes.forEach((button, i) => button.addEventListener('click', () => {
+    if (button.ariaDisabled === 'true') return
+    const matches = rows.filter(row => Number(row.dataset.scene) === i)
+    run(rows.indexOf(matches[0]), rows.indexOf(matches.at(-1)), true)
+  }))
+  alternative.addEventListener('click', () => {
+    alternative.ariaPressed = String(player.classList.toggle('wrong'))
+    run(check, check, true)
+  })
+  expand.addEventListener('click', () => {
+    stop()
+    expand.ariaExpanded = String(player.classList.toggle('expanded'))
+    show(position)
+  })
+  function motionPreference() {
+    stop()
+    player.classList.toggle('reduced', reduced.matches)
+    show(position)
+  }
+  reduced.addEventListener('change', motionPreference)
+  motionPreference()
+  player.classList.add('ready')
+  find('.controls').hidden = alternative.hidden = expand.hidden = false
+  if (!reduced.matches) {
+    player.classList.add('waiting')
+    cancel = onceVisible(find('.stage'), () => player.classList.add('seen'))
+  }
+}
+
+const player = document.querySelector('#purchase')
+if (player) purchase(player)
+if (!reduced.matches) {
+  for (const card of document.querySelectorAll('.products article')) {
+    card.classList.add('pending')
+    onceVisible(card, () => card.classList.replace('pending', 'animate'))
+  }
+}
