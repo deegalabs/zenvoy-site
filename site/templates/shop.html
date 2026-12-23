@@ -1,106 +1,75 @@
-<div class="hero grid">
+{{objects}}
+<div class="product-hero">
   <div class="stack">
-    <p class="kicker">{{shopAudience}}</p>
-    <h1>Zcash checkout for shops</h1>
-    <p class="lead">Buyers would pay in shielded Zcash (ZEC).</p>
-    <div class="note"><strong>{{stage}}. {{testnet}}</strong><p>{{warning}}</p></div>
+    <h1>Sell pages for shielded Zcash. <span>Deliver each one once.</span></h1>
+    <p class="lead">{{shop}} would give your shop an invoice, match the payment and tell your server when to release the page.</p>
     {{checkout}}
+    <p class="warning"><strong>{{stage}}. {{testnet}}</strong> {{warning}}</p>
   </div>
-  <div class="dotted">
-    <div class="panel invoice">
-      <div class="split"><span class="label">Demo invoice</span><span class="tag">Testnet</span></div>
-      <div><h2>Market page</h2><span>Example shop</span></div>
-      <div class="thin">
-        <b class="gold">Buyer would pay</b>
-        <strong class="figure">0.0412 ZEC</strong>
-        <span>Shielded · Zcash testnet</span>
-      </div>
-      <div class="tear">
-        <b>Hackathon demo payout</b>
-        <strong class="figure">2.00 tUSDT</strong>
-        <span>Mock dollar token · BNB Smart Chain testnet</span>
-      </div>
-      <p class="thin">The fixed demo rate is not a market price. {{worth}}</p>
-    </div>
-  </div>
+  <figure class="invoice">
+    <div class="art">{{invoice}}</div>
+    <figcaption>The fixed demo rate is not a market price.</figcaption>
+  </figure>
 </div>
 <section id="sale">
   <h2>How a sale would work</h2>
-  <div class="timeline">
-    <div class="strip">
-      <span><b>Illustration</b> No funds move.</span>
-      <button hidden>Replay</button>
-    </div>
-    <div class="journey">
-      <ol>
-        <li><b>Issued</b><h3>Offer the page</h3><p>Your shop would reply with an invoice and {{paymentRequired}}</p></li>
-        <li><b>Payment seen</b><h3>Match the payment</h3><p>The buyer would send shielded ZEC with the invoice memo, {{memo}}. {{shop}} would check the amount and memo.</p></li>
-        <li><b>Delivered</b><h3>Deliver once</h3><p>Your shop would check permission and release the page once. A message on the checkout page would not grant access.</p></li>
-      </ol>
-      <div class="bill" aria-hidden="true">{{receipt}}</div>
-      <div class="payout">
-        <span>Zcash confirmations</span>
-        <span class="marks" aria-hidden="true"><i></i><i></i><i></i></span>
-        <b>Payout queued</b>
-      </div>
-    </div>
+  {{transport}}
+  <div class="stage">{{saleScene}}</div>
+  <ol class="stops">
+    <li><h3>Issued</h3><p>Your shop would reply with an invoice and HTTP 402 (payment required).</p></li>
+    <li><h3>Payment seen</h3><p>{{shop}} would read the Zcash network and check the amount and invoice memo.</p></li>
+    <li><h3>Delivered</h3><p>Your server would check permission and release the page once. A message on the checkout page would not grant access.</p></li>
+  </ol>
+  <div class="payout">
+    <div class="wall" aria-hidden="true"></div>
+    <h3>Then the shop is paid</h3>
+    <span class="status">{{demo}}</span>
+    {{payoutScene}}
+    <strong>Mock token payout to shop queued</strong>
   </div>
-  <div class="note">
-    <p>Delivery would not wait for payout. In the demo, DeegaLabs would queue a payout to your registered BSC testnet account after three Zcash confirmations.</p>
-    <p><strong>There would be no refunds. Late payments, underpayments and overpayments would be reported.</strong></p>
+  <div class="sale-notes">
+    <p>Delivery would not wait for payout. If the payment never confirmed, the shop would get no payout for the delivered page.</p>
+    <p>The DeegaLabs team would hold the ZEC and pay the shop from its own supply of mock tokens on BSC testnet. The shop would rely on the team to pay.</p>
+    <p>There would be no refunds. Late payments, underpayments and overpayments would be reported.</p>
   </div>
-</section>
-<section id="payment">
-  <h2>How the shop would be paid</h2>
-  <article class="panel settlement">
-    <div class="stack">
-      <span class="tag dashed">Hackathon demo design</span>
-      <h3>Mock dollar token payout</h3>
-    </div>
-    <div>
-      <p>The DeegaLabs team would hold the ZEC and pay the shop from its own supply of mock dollar tokens on BSC testnet.</p>
-      <p>The shop would rely on the team to pay.</p>
-    </div>
-  </article>
 </section>
 <section id="today">
   <h2>What works today</h2>
-  <div class="grid trio progress">
-    <article class="panel highlighted">
-      <h3 class="tag">Deployed</h3>
-      <p>{{deployed}}</p>
+  <div class="progress">
+    <article>
+      <h3>Deployed</h3>
+      <p>{{deployed}} The explorer has not verified the source code yet.</p>
       {{contracts}}
-      <p>The explorer has not verified the source code yet. The team sent one test payout by hand. No Zcash payment has triggered a payout yet.</p>
+      <p>The team sent one test payout by hand. No Zcash payment has triggered a payout yet.</p>
     </article>
-    <article class="panel">
-      <h3 class="tag solid">Simulated</h3>
+    <article>
+      <h3>Simulated</h3>
       <p>The checkout runs locally with sample invoices and stand-in wallets. It opens no wallet and sends nothing.</p>
-      <p>{{wallet}}</p>
+      <p>A buyer could use a Zcash wallet without an AI agent. {{wallet}}</p>
     </article>
-    <article class="panel dashed">
-      <h3 class="tag dashed">Not built yet</h3>
+    <article>
+      <h3>Not built yet</h3>
       <p>The invoice service would issue and track invoices. A program called the block watcher would look for Zcash payments.</p>
-      <p>No shop uses {{shop}} yet.</p>
+      <p>No shop uses {{shop}} yet. {{agent}} and {{shop}} have not run together end to end.</p>
     </article>
   </div>
 </section>
 <section id="privacy">
   <h2>{{privacyTitle}}</h2>
-  <div class="viewers" role="group" aria-label="Viewer" hidden>
-    <button aria-pressed="true">All</button>{{viewers}}
+  <div class="visibility-tools">
+    <p id="visibility-key"><span class="seen">Sees it</span> <span class="hidden-detail">Hidden</span> means the record does not show that detail directly.</p>
+    <button class="viewers" aria-pressed="true" hidden>All viewers</button>
+    <span class="sr" aria-live="polite" aria-atomic="true"></span>
   </div>
   {{table}}
-  <div class="thin" id="public">
+  <div class="disclosures">{{disclosures}}</div>
+  <div id="public">
     <h3>Linking a payout to a purchase</h3>
     <p>The amount and time could link the public payout to a Zcash payment or an observed request. Anyone with the invoice key (the ID stored by the contract), the invoice memo or its digital fingerprint could identify the exact payout. A payout alone would not prove delivery.</p>
+    <p>A checkout host would see the visitor’s IP address. What an outside wallet reveals about its funds still needs testing.</p>
   </div>
-  <p>A paid request over Tor is untested. A checkout host would see the visitor’s IP address. What an outside wallet reveals about its funds still needs testing.</p>
 </section>
 <section id="undecided">
   <h2>Not decided yet</h2>
   <ul class="grid limits"><li>What fees would apply?</li><li>Where would the exchange rate come from?</li></ul>
 </section>
-<div class="panel cross">
-  <div><h2>Do your buyers use agents?</h2><p>{{walletBuyer}} {{together}}</p></div>
-  <a href="{{agentUrl}}">{{agent}}</a>
-</div>

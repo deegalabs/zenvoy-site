@@ -13,12 +13,6 @@ function onceVisible(element, start) {
   return () => observer.disconnect()
 }
 
-function syncVisibility() {
-  document.documentElement.classList.toggle('suspended', document.hidden)
-}
-document.addEventListener('visibilitychange', syncVisibility)
-syncVisibility()
-
 // One row owns the clock. Cancelling that clock also cancels its completion handler.
 function purchase(player) {
   const find = selector => player.querySelector(selector)
@@ -181,40 +175,8 @@ function purchase(player) {
 const player = document.querySelector('#purchase')
 if (player) purchase(player)
 
-for (const scene of document.querySelectorAll('.timeline')) {
-  const replay = scene.querySelector('button')
-  let cancel = () => {}
-  function reset() {
-    cancel()
-    scene.classList.remove('animate', 'pending')
-    if (replay) replay.hidden = reduced.matches
-  }
-  reduced.addEventListener('change', reset)
-  if (!reduced.matches) {
-    if (replay) replay.hidden = false
-    scene.classList.add('pending')
-    cancel = onceVisible(scene, () => scene.classList.replace('pending', 'animate'))
-  }
-  replay?.addEventListener('click', () => {
-    reset()
-    void scene.offsetWidth
-    scene.classList.add('animate')
-  })
-}
-
-function choices(buttons, select) {
-  buttons.forEach((button, index) => button.addEventListener('click', () => {
-    buttons.forEach(item => { item.ariaPressed = String(item === button) })
-    select(button, index)
-  }))
-}
-
-// All agent scenes are complete in the markup. Backwards fill rewinds
-// only the pieces waiting for their turn and leaves no styles behind.
-function agentScenes(sequence) {
-  const floors = [...sequence.querySelectorAll('.floor')]
-  const boundary = document.querySelector('.boundary')
-  const menu = document.querySelector('.menu')
+const menu = document.querySelector('.menu')
+if (menu) {
   menu.addEventListener('click', event => {
     if (event.target.closest('a')) menu.open = false
   })
@@ -224,19 +186,27 @@ function agentScenes(sequence) {
       menu.querySelector('summary').focus()
     }
   })
+}
+
+function animate(element, frames, delay, duration) {
+  return element.animate(frames, {delay, duration, fill:'backwards', easing:'ease-in-out'})
+}
+const appear = [{opacity:0},{opacity:1}]
+function travel(svg, piece, routes, delay, duration, run = animate) {
+  const points = routes.flatMap((id,i) =>
+    Array.from(svg.querySelector(`[data-route="${id}"] .rail`).points).slice(i ? 1 : 0))
+  const cargo = svg.querySelector(`[data-piece="${piece}"]`)
+  run(cargo,points.map(({x,y}) => ({transform:`translate(${x}px,${y}px)`})),delay,duration)
+  run(cargo,[{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.88},{opacity:0}],delay,duration)
+}
+
+// All agent scenes are complete in the markup. Backwards fill rewinds
+// only the pieces waiting for their turn and leaves no styles behind.
+function agentScenes(sequence) {
+  const floors = [...sequence.querySelectorAll('.floor')]
+  const boundary = document.querySelector('.boundary')
   if (reduced.matches) return
 
-  function animate(element, frames, delay, duration) {
-    element.animate(frames, {delay, duration, fill:'backwards', easing:'ease-in-out'})
-  }
-  const appear = [{opacity:0},{opacity:1}]
-  function travel(svg, piece, routes, delay, duration) {
-    const points = routes.flatMap((id,i) =>
-      Array.from(svg.querySelector(`[data-route="${id}"] .rail`).points).slice(i ? 1 : 0))
-    const cargo = svg.querySelector(`[data-piece="${piece}"]`)
-    animate(cargo,points.map(({x,y}) => ({transform:`translate(${x}px,${y}px)`})),delay,duration)
-    animate(cargo,[{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.88},{opacity:0}],delay,duration)
-  }
   function play(floor, i, start = 0) {
     const find = selector => floor.querySelector(selector)
     if (i === 0) {
@@ -279,12 +249,104 @@ function agentScenes(sequence) {
 const sequence = document.querySelector('.sequence')
 if (sequence) agentScenes(sequence)
 
+// The sale and the later payout share a transport. Only the illustration
+// rewinds. Text stays readable at every point, even while paused.
+function sale(scene) {
+  const button = scene.querySelector('.transport')
+  const stage = scene.querySelector('.stage')
+  let animations = [], paused = false, cancelStart
+  function sync() {
+    button.ariaLabel = animations.length ? paused ? 'Resume' : 'Pause' : 'Replay'
+    for (const animation of animations) {
+      if (paused || document.hidden) animation.pause()
+      else if (animation.playState === 'paused') animation.play()
+    }
+  }
+  function finish() {
+    cancelStart?.()
+    for (const animation of animations) {
+      animation.onfinish = null
+      animation.cancel()
+    }
+    animations = []
+    paused = false
+    sync()
+    // Keep the same focusable element when the OS preference changes.
+    button.setAttribute('aria-disabled', String(reduced.matches))
+  }
+  function play() {
+    if (reduced.matches || button.disabled) return
+    finish()
+    const run = (...args) => animations.push(animate(...args))
+    const stops = scene.querySelectorAll('.stops li')
+    for (const svg of stage.querySelectorAll('svg')) {
+      function send(piece, route, delay, duration) {
+        travel(svg,piece,[route],delay,duration,run)
+        run(svg.querySelector(`[data-route="${route}"] .lit-rail`),appear,delay,180)
+        run(svg.querySelector(`[data-rest="${piece}"]`),appear,delay+duration-80,160)
+      }
+      send('invoice','invoice',0,800)
+      send('coin','pay',800,850)
+      send('read','find',1650,520)
+      send('permission','allow',2170,480)
+      send('page','page',2650,850)
+    }
+    stops.forEach((stop,i) => run(stop,[{borderColor:'#373c47'},{borderColor:'#d9eaff'}],[0,1650,2650][i],360))
+    let queued
+    for (const svg of scene.querySelectorAll('.payout svg')) {
+      const marks = [...svg.querySelectorAll('[data-confirm]')]
+      for (const mark of marks) run(mark,appear,+mark.dataset.confirm,180)
+      const start = +marks.at(-1).dataset.confirm+180
+      run(svg.querySelector('.lit-rail'),appear,start,260)
+      travel(svg,'token',['settle'],start,730,run)
+      queued = start+730
+      run(svg.querySelector('[data-rest=token]'),appear,queued,160)
+    }
+    run(scene.querySelector('.payout strong'),appear,queued,280)
+    animations.at(-1).onfinish = finish
+    sync()
+  }
+  button.addEventListener('click', () => {
+    if (button.disabled || button.ariaDisabled === 'true') return
+    if (!animations.length) return play()
+    paused = !paused
+    sync()
+  })
+  document.addEventListener('visibilitychange',sync)
+  reduced.addEventListener('change',finish)
+  button.hidden = false
+  if (reduced.matches) finish()
+  else cancelStart = onceVisible(stage,play)
+}
+
+const shop = document.querySelector('#sale')
+if (shop) sale(shop)
+
 const viewers = document.querySelector('.viewers')
 if (viewers) {
-  const buttons = viewers.querySelectorAll('button')
-  const rows = document.querySelectorAll('#privacy tbody tr')
-  choices(buttons, (button, index) => {
-    rows.forEach((row, i) => row.classList.toggle('selected', i + 1 === index))
-  })
+  const live = document.querySelector('#privacy [aria-live]')
+  const rows = [...document.querySelectorAll('#privacy tbody tr')]
+  const buttons = [viewers, ...rows.map(row => {
+    const heading = row.querySelector('th')
+    const button = document.createElement('button')
+    button.append(...heading.childNodes)
+    button.ariaPressed = 'false'
+    heading.append(button)
+    return button
+  })]
+  buttons.forEach((button,index) => button.addEventListener('click', () => {
+    if (button.disabled) return
+    buttons.forEach(item => { item.ariaPressed = String(item === button) })
+    rows.forEach((row,i) => row.classList.toggle('selected', i+1 === index))
+    live.textContent = index ? button.textContent + '. ' + [...rows[index-1].cells].slice(1)
+      .map((cell,i) => rows[0].closest('table').tHead.rows[0].cells[i+1].textContent + '. ' + cell.textContent).join(' ')
+      : 'Showing all viewers.'
+  }))
   viewers.hidden = false
+  document.querySelectorAll('.disclosures details').forEach((row,i) => {
+    row.open = i === 0
+    row.addEventListener('toggle', () => {
+      if (row.open) live.textContent = row.querySelector('summary').textContent + ' expanded.'
+    })
+  })
 }

@@ -3,18 +3,8 @@
     <linearGradient id="paper" x2=".9" y2=".95">
       <stop stop-color="var(--metal)"/><stop offset=".5" stop-color="var(--bevel)"/><stop offset="1" stop-color="var(--panel)"/>
     </linearGradient>
-    <radialGradient id="light"><stop stop-color="var(--g)" stop-opacity=".32"/><stop offset="1" stop-color="var(--g)" stop-opacity="0"/></radialGradient>
     <path id="sheet" d="M-69 -97Q-69 -104 -62 -104H62Q69 -104 69 -97V104L52 91 35 104 18 91 0 104 -18 91 -35 104 -52 91 -69 104Z"/>
   </defs>
-<g class="surround">
-  <ellipse cx="160" cy="145" rx="160" ry="100" fill="url(#light)"/>
-  <g transform="matrix(.866 .5 -.866 .5 160 130)">
-    <path d="M-140 -130H140M-140 -104H140M-140 104H140M-140 130H140M-115 -160V160M115 -160V160M-92 -160V160M92 -160V160" stroke="var(--edge)" opacity=".28"/>
-    <path d="M-155 105H-55M56 -105H155" stroke="var(--g)" stroke-width="2"/>
-    <circle cx="-155" cy="105" r="4" stroke="var(--g)" fill="var(--ink)"/>
-    <circle cx="155" cy="-105" r="4" stroke="var(--g)" fill="var(--ink)"/>
-  </g>
-</g>
 <g id="receipt">
   <g transform="matrix(.866 .5 -.866 .5 160 150)">
     <use href="#sheet" y="0" stroke="var(--edge)" fill="var(--ink)"/>

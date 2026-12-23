@@ -11,13 +11,7 @@
   {{objects}}
   <div class="stage">{{world}}</div>
   <div class="controls" hidden>
-    <button class="transport" aria-label="Replay" hidden>
-      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="2">
-        <path class="again" d="M3 9a7 7 0 1 1 1 5M3 3v6h6"/>
-        <path class="pause" d="M7 3v14M13 3v14" stroke-width="3"/>
-        <path class="resume" d="M5 3l11 7-11 7Z" fill="currentColor"/>
-      </svg>
-    </button>
+    {{transport}}
     <p class="readout" aria-live="polite" aria-atomic="true"><strong></strong> <span></span></p>
     <div class="beats" role="group" aria-label="Replay a beat">{{buttons}}</div>
     <div class="switches">

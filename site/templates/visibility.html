@@ -1,12 +1,11 @@
-  <table role="table">
-    <caption>“Hidden” means the record does not show that detail directly.</caption>
+  <table aria-label="{{privacyTitle}}" aria-describedby="visibility-key">
     <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Who</th><th role="columnheader" scope="col">Amount</th><th role="columnheader" scope="col">What was bought</th><th role="columnheader" scope="col">Buyer identity</th></tr></thead>
     <tbody role="rowgroup">
       <tr role="row"><th role="rowheader" scope="row">Agent</th><td>Price in ZEC and transaction ID.</td><td>The requested page and its contents.</td><td>The agent would act for its owner.</td></tr>
       <tr role="row"><th role="rowheader" scope="row">Owner</th><td>Full amount in the payment record.</td><td>Site and page in the payment record.</td><td>The owner is the buyer.</td></tr>
       <tr role="row"><th role="rowheader" scope="row">Shop</th><td>Price and mock token payout.</td><td>The page it sells.</td><td>The shop would see the request’s network address (IP address). {{identity}}</td></tr>
       <tr role="row"><th role="rowheader" scope="row">DeegaLabs as {{shop}} operator</th><td>ZEC amount, payment time, shop and invoice memo.</td><td>A fingerprint of the request. The team could compare it with guessed page addresses.</td><td>{{identity}}</td></tr>
-      <tr role="row"><th role="rowheader" scope="row">Zcash server used by {{agent}}</th><td>Hidden.</td><td>Hidden.</td><td>The IP address and sending time, unless the owner uses Tor to hide the address.</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">Zcash server used by {{agent}}</th><td>Hidden.</td><td>Hidden.</td><td>It sees the sending time. It sees the IP address unless the owner uses Tor; a paid request over Tor is untested.</td></tr>
       <tr role="row"><th role="rowheader" scope="row">Public on Zcash</th><td>Hidden. The time and fee are visible.</td><td>Hidden, including the invoice memo.</td><td>Hidden, including the buyer’s Zcash address.</td></tr>
       <tr role="row"><th role="rowheader" scope="row">Public on BSC testnet</th><td>Mock token amount, shop address and payout time.</td><td>Hidden. The contract would publish the invoice ID.</td><td>Hidden. The address belongs to the shop.</td></tr>
     </tbody>

@@ -61,6 +61,6 @@ export function purchase({ agent, shop, memo }, svg) {
   const rows = steps.map(({name,scene,kind,caption,from,to,label,ms,cargo,tag},i) =>
     `<li data-step="${i+1}" data-scene="${scene}" data-kind="${kind}" data-from="${from}" data-to="${to}" data-cargo="${cargo}" data-tag="${tag}" data-ms="${ms}" data-caption="${cargo === 'confirm' ? 'Page received. Three confirmations come next.' : cargo === 'token' ? caption : captions[scene]}">
       <b>${name}</b> <span>${cargo === 'price' ? label + '. ' : ''}${caption}</span></li>`).join('')
-  return { world: world(labels, rules, demo), legend, buttons, rows, stop,
+  return { demo, world: world(labels, rules, demo), legend, buttons, rows, stop,
     ...agentScenes(svg.agent, rules) }
 }

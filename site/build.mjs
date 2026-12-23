@@ -1,3 +1,4 @@
+import { sale, visibility } from './sale.mjs'
 import { account } from './agent.mjs'
 import { purchase } from './purchase.mjs'
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -39,15 +40,16 @@ export function build(settings = config) {
     ['Settlement contract', '0x4E4fB71156Fbe863531fc77B44da4071dC87a283'],
     ['Mock dollar token', '0xDD1e1664dC44E4B09F085fF0932fa17836b18cF5']
   ]
+  const receipt = template('receipt.svg')
   const fields = {
     family, agent, shop, homeUrl: routes.home, agentUrl: routes.agent, shopUrl: routes.shop, docsUrl: routes.docs,
-    mark: template('mark.svg'), objects: template('objects.svg'), device: template('device.svg'), receipt: template('receipt.svg'),
+    mark: template('mark.svg'), objects: template('objects.svg'), device: template('device.svg'), receipt,
+    invoice: render('invoice.svg', {receipt}), transport: template('transport.html'),
     checkout: checkoutUrl ? `<a class="button" href="${escape(checkoutUrl)}">See the demo checkout</a>` : '',
     robots: settings.noindex === false ? '' : '<meta name="robots" content="noindex">',
     agentAudience: 'For agent owners',
     shopAudience: 'For shops',
     testnet: 'Testnet only.',
-    worth: 'The token has no value.',
     audienceTitle: 'Who it is for',
     sellers: `So far, ${agent} has paid only test sellers run by the project.`,
     deployed: `The ${contracts.map(([name]) => name.toLowerCase()).join(' and the ')} are on BSC testnet.`,
@@ -56,9 +58,7 @@ export function build(settings = config) {
     isolationTitle: 'If the agent is hijacked',
     early: 'Pre-alpha',
     stage: 'In development',
-    paymentRequired: 'HTTP 402, a message that means payment is required.',
     together: 'The two products have not run together end to end.',
-    walletBuyer: 'The buyer could use a Zcash wallet without an AI shopping agent.',
     wallet: 'Payment with a wallet has not been tested yet.',
     warning: 'Not audited by a third party. Do not use real funds.',
     condition: 'This holds only with this setup.',
@@ -70,15 +70,8 @@ export function build(settings = config) {
     contracts: contracts.map(([label, address]) => link('https://testnet.bscscan.com/address/'+address,
       label+' ↗<code>'+address+'</code>')).join('\n')
   }
-  Object.assign(fields, account(), purchase(fields, names(settings, 'svg')))
-  // Derive both sets of mobile labels from the accessible table headings.
-  const table = render('visibility.html', fields)
-  const viewers = [...table.matchAll(/<th role="rowheader" scope="row">(.*?)<\/th>/g)]
-  fields.viewers = viewers.map(([, label]) => `<button aria-pressed="false">${label}</button>`).join('')
-  const columns = [...table.matchAll(/<th role="columnheader" scope="col">([^<]+)/g)].slice(1)
-  let cell = 0
-  fields.table = table.replaceAll('<td>', () =>
-    '<td role="cell"><span aria-hidden="true">'+columns[cell++ % columns.length][1]+'</span>')
+  const svg = names(settings, 'svg')
+  Object.assign(fields, account(), purchase(fields, svg), sale(svg.shop), visibility(render('visibility.html', fields)))
   const pages = [
     ['home', 'index.html', family, 'Zcash payments for agents and shops'],
     ['agent', '402/index.html', escape(raw.agent), 'Zcash payments for agent owners'],
@@ -99,12 +92,12 @@ export function build(settings = config) {
     const status = id === 'home' ? fields.warning : fields.testnet + ' ' + fields.warning
     const html = render('layout.html', {
       ...fields, content, nav, name, subject,
-      sectionNav: id === 'agent'
+      sectionNav: tool
         ? sectionNav + '<details class="menu"><summary>Sections</summary>' + sectionNav + '</details>'
-        : sectionNav,
+        : '',
       wordmark: tool ? fields[id] : family,
-      footerStatus: id === 'agent'
-        ? '<strong>Resources</strong>' + link('#setup', 'Required setup')
+      footerStatus: tool
+        ? '<strong>Resources</strong>' + (id === 'shop' ? link('#today', 'What works today') : link('#setup', 'Required setup'))
         : `<strong>Status</strong>\n        <p>${status}</p>`,
       assets: (path.includes('/') ? '../' : '') + 'assets'
     })
