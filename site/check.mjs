@@ -87,9 +87,10 @@ for (const page of pages) {
   assert.doesNotMatch(html, /product\s+default|receive\s+ZEC|\bdaily limit\b|\breport\b|invoice code|\bsecure\b/i)
   const footer = html.split('<footer>')[1].split('</footer>')[0]
   const plain = footer.replace(/<[^>]*>/g,'').replace(/\s+/g,' ')
-  if (page !== 'index.html') assert(plain.includes('Testnet only.'))
-  for (const text of ['Your agent asks. Your rules decide.', 'Products','Understand','Status',
-    'Not audited by a third party. Do not use real funds.', 'by DeegaLabs', 'Back to top']) {
+  if (page !== 'index.html' && page !== '402/index.html') assert(plain.includes('Testnet only.'))
+  for (const text of ['Your agent asks. Your rules decide.', 'Products','Understand',
+    ...(page === '402/index.html' ? ['Resources','Required setup'] : ['Status','Not audited by a third party. Do not use real funds.']),
+    'by DeegaLabs', 'Back to top']) {
     assert(plain.includes(text), page+' footer: '+text)
   }
   assert.doesNotMatch(footer, /mailto:|github|\b20\d\d\b/i)
@@ -138,42 +139,54 @@ for (const [page, stage] of [['index.html', /Pre-alpha[^]*TESTNET DEMO, IN DEVEL
     assert.match(html, phrase)
   }
 }
-const flow = read('402/index.html').split('id="flow"')[1].split('</section>')[0]
-assert.doesNotMatch(flow, /class="step"|<button|traveller|class="clip"/)
-assert.match(flow, /href="[^"]*\/#purchase"/)
-assert.match(flow, /class="buyer"><b>Agent<\/b>[^]*class="wallet">[^]*href="#device"[^]*class="store"><b>Seller<\/b>/)
-const strip = [...flow.matchAll(/<li data-kind="(\w+)"[^>]*>([^]*?)<\/li>/g)]
-assert.deepEqual(strip.map(row => row[1]), ['asks','asks','answers','checks','pays','asks','answers','answers'])
-for (const [, kind, row] of strip) {
-  assert.equal(row.includes('class="wire"'), kind === 'asks' || kind === 'answers')
-  if (kind === 'pays') assert(!row.includes('Seller'))
+const agent = read('402/index.html')
+const words = html => html.replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim()
+const section = id => agent.split('id="'+id+'">')[1].split('</section>')[0]
+const flow = section('flow')
+assert.doesNotMatch(agent, /Build from source|Do you sell pages|<button|class="(?:summary|picker)"|github/i)
+assert.match(agent, /href="#isolation">See what a hijacked agent can do/)
+const state = 'Pre-alpha. Testnet only. Not audited by a third party. Do not use real funds.'
+assert(words(agent).includes(state))
+for (const phrase of state.split('. ').slice(0,3)) assert.equal(agent.split(phrase).length,2)
+assert.equal(flow.match(/<li>/g)?.length,3)
+assert.equal(flow.match(/href="[^"]*\/#purchase"/g)?.length,1)
+for (const fact of ['HTTP 402 means payment is required.', 'price and payment details use the x402 format',
+  '24-hour limit', 'A failed check stops the payment.', 'shielded Zcash (ZEC)',
+  'Shielding hides the amount from public view.', 'a program that runs in the background',
+  'No public seller has been tested.']) assert.equal(words(flow).split(fact).length,2,fact)
+
+assert.match(motion,/travel\(floor,'coin',\['pay'\]/)
+const isolation = section('isolation')
+const picture = isolation.split('<figure id="accounts">')[1].split('</figure>')[0]
+const setup = words(picture.split('<figcaption id="setup">')[1])
+for (const condition of [
+  'This holds only with this setup.',
+  'The daemon holds the spending key, which authorizes payments. The agent can pay without access to that key.',
+  'Use native Linux, not WSL, macOS or Windows.',
+  'The agent runs under its own account. That account is not the daemon\'s account and not the account you log in with.',
+  'It has no path to root: no sudo or doas rights and no control of Docker or another container runtime.',
+  "It cannot read the daemon's logs.",
+  'The daemon and its scripts are installed from a folder only root can write.',
+  'The Docker Compose setups are outside this claim.'
+]) assert(setup.includes(condition), 'Missing setup condition: '+condition)
+assert.match(picture,/Agent's account[^]*Daemon's account/)
+const attempts = picture.split('<div class="attempt').slice(1)
+assert.equal(attempts.length,5)
+for (const [i, [action, outcome, target]] of [
+  ['Read the spending key','The agent account cannot read the spending key.', 'Spending key'],
+  ['Raise the limit','Only the owner sets limits. The agent cannot raise them.', 'Limits'],
+  ['Erase the spending record','The daemon records spending. The agent cannot reset its spending history.', 'Spending record'],
+  ['Edit the saved address',"The saved address sits in the daemon's account. A request with a different address is refused.",'Saved payment address'],
+  ['Spend the allowance','The agent can spend its full allowance.', 'ZEC payment']
+].entries()) {
+  for (const label of [action,outcome,i === 4 ? 'your rules' : 'blocked',target]) assert(words(attempts[i]).includes(label),label)
+  assert.equal(picture.split(outcome).length,2)
 }
-for (const fact of ['HTTP 402', 'x402', '24-hour limit', 'shielded Zcash', 'No public seller has been tested.']) {
-  assert(flow.includes(fact))
-}
-const setup = read('402/index.html').split('id="isolation"')[1].split('</section>')[0]
-for (const term of ['spending key','native Linux','WSL','sudo','doas','container runtime','logs','only root','Docker Compose']) {
-  assert(setup.includes(term), 'Missing setup condition '+term)
-}
-const picture = setup.match(/<figure id="accounts"[^>]*>([^]*?)<\/figure>/)?.[1]
-assert(picture, 'Missing shared account picture')
-for (const text of ["Agent's account", "Daemon's account", 'Spending key', 'Limits', 'Spending record',
-  'Saved payment address', 'Rules', 'This holds only with this setup.', 'href="#setup"', 'href="#evidence"']) {
-  assert(picture.includes(text), 'Missing in account picture: '+text)
-}
-const attempts = [...setup.matchAll(/<button [^>]*aria-controls="accounts"[^>]*>([^]*?)<\/button>/g)]
-assert.equal(attempts.length, 5)
-assert.deepEqual(attempts.map(([tag]) => tag.includes('aria-pressed="true"')), [true,false,false,false,false])
-for (const [i, outcome] of [
-  'The agent account cannot read the spending key.', 'The agent cannot raise them.',
-  'The agent cannot reset its spending history.', 'A different address stops the payment.',
-  'The agent can spend its full allowance.'
-].entries()) assert(attempts[i][1].includes(outcome))
-assert.match(attempts[4][0], /data-allowance/)
-assert.doesNotMatch(setup, /\shidden[ =>]|✓/)
-assert.match(setup, /The saved address sits in the daemon's account\. A request with a different address is refused\./)
-assert.match(setup, /id="setup"[^]*Required setup[^]*This holds only with this setup\. Use native Linux/)
-console.log('PASS  Static three-lane purchase, five visible attempts, account boundary, setup and evidence')
+for (const fact of ['20 of 20','one run of the isolation demo script on one cloud virtual machine running native Linux on 2026-11-24',
+  'About 1.8 s','i7-8750H under WSL2 with the proving key already loaded','1.7 s (median of 5 runs on the same machine)',
+  '25.9 s','Median of 20 local runs on a Ryzen 7 5700X3D','2026-11-20']) assert(words(section('evidence')).includes(fact),fact)
+assert.match(words(section('limits')), /The seller sees the request.[^]*You can pause new payments. You cannot recall a payment once the daemon sends it./)
+console.log('PASS  Three purchase scenes, five attempts, required setup, evidence and limits')
 const pay = read('pay/index.html')
 const option = pay.split('id="payment"')[1].split('</section>')[0]
 assert.equal(option.match(/<article\b/g)?.length, 1)
@@ -333,6 +346,109 @@ async function measureHome() {
   }
 }
 
+// Inspect the painted coordinates, independently of the generator's route data.
+async function measureAgent() {
+  const frames = document.querySelectorAll('.agent-frame')
+  if (frames.length !== 2) throw Error('missing agent frames')
+  for (const frame of frames) {
+    const doc = frame.contentDocument
+    const all = selector => [...doc.querySelectorAll(selector)]
+    const rect = el => el.getBoundingClientRect()
+    const check = (pass, message) => {
+      if (!pass) throw Error('/402 '+frame.width+'px '+message)
+    }
+    const near = (a,b) => Math.abs(a-b) < 1
+    await doc.fonts.ready
+    for (const width of [1280,1024,768,390,320]) {
+      frame.width = width
+      rect(frame)
+      check(doc.documentElement.scrollWidth <= width, 'page overflows')
+      if (width === 390) check(doc.body.scrollHeight < 5000,'phone page too tall')
+      const menu = doc.querySelector('.menu')
+      menu.open = true
+      check(doc.documentElement.scrollWidth <= width, 'open menu overflows')
+      if (width < 768) check(rect(menu).height && !rect(doc.querySelector('header > nav + nav')).height, 'missing compact menu')
+      for (const control of all('a,summary')) {
+        const box = rect(control)
+        if (box.width) check(box.width >= 44 && box.height >= 44, 'small target '+control.textContent)
+      }
+      menu.open = false
+      const boxes = []
+      function label(el, box, name) {
+        const size = parseFloat(getComputedStyle(el).fontSize)*(el.getScreenCTM?.().a ?? 1)
+        check(size >= 13 && box.width && box.height, 'missing or small label '+name)
+        for (const other of boxes) {
+          const dx = Math.min(box.right,other.box.right)-Math.max(box.left,other.box.left)
+          const dy = Math.min(box.bottom,other.box.bottom)-Math.max(box.top,other.box.top)
+          check(dx <= 1 || dy <= 1, 'overlapping drawing text: '+name+' / '+other.name)
+        }
+        boxes.push({box,name})
+      }
+      const drawings = all('.floor svg')
+      check(drawings.length === 3, 'purchase drawings')
+      for (const svg of drawings) {
+        const bounds = rect(svg)
+        check(bounds.height >= 160, 'short drawing')
+        for (const text of svg.querySelectorAll('text')) {
+          const r = rect(text)
+          label(text,r,text.textContent)
+          check(r.left >= bounds.left && r.right <= bounds.right && r.top >= bounds.top && r.bottom <= bounds.bottom, 'clipped '+text.textContent)
+        }
+      }
+      // Ranges give each wrapped line its own box, including the HTML labels
+      // set around the wall. Measure text nodes so nested name spans count once.
+      for (const root of all('.sequence, #accounts')) {
+        const walker = doc.createTreeWalker(root,NodeFilter.SHOW_TEXT)
+        while (walker.nextNode()) {
+          const node = walker.currentNode
+          if (!node.data.trim() || node.parentElement.closest('svg')) continue
+          const range = doc.createRange()
+          range.selectNodeContents(node)
+          const lines = [...range.getClientRects()].filter(r => r.width)
+          check(lines.length,'hidden text '+node.data)
+          for (const line of lines) label(node.parentElement,line,node.data)
+        }
+      }
+      const vertical = width < 704
+      const wall = rect(doc.querySelector('.wall'))
+      const blocks = all('.block')
+      check(blocks.length === 4 && (vertical || wall.height > 0),'wall or stops missing')
+      for (const block of blocks) {
+        const beam = rect(block.querySelector('.beam'))
+        const stop = rect(block.querySelector('.stop-mark'))
+        const edge = vertical ? rect(block).top + parseFloat(getComputedStyle(block,'::before').top) : wall.left
+        const end = vertical ? beam.bottom : beam.right
+        check(near(end,edge), 'blocked line crosses or misses wall')
+        check(near((stop.left+stop.right)/2,vertical ? beam.left+beam.width/2 : end) &&
+          near((stop.top+stop.bottom)/2,vertical ? end : beam.top+beam.height/2), 'stop off line')
+      }
+      const pass = rect(doc.querySelector('.pass .beam'))
+      const coin = rect(doc.querySelector('.allowance svg'))
+      check(pass.right >= coin.left && pass.right <= coin.right && pass.bottom >= coin.top && pass.bottom <= coin.bottom, 'allowance misses payment')
+      check(all('.floor [data-route]').length === 6, 'unexpected rail')
+      for (const [id,from,to] of [['request','buyer','wallet'],['ask','wallet','store'],['answer','store','wallet'],
+        ['pay','wallet','network'],['page','store','wallet'],['return','wallet','buyer']]) {
+        const route = doc.querySelector('[data-route="'+id+'"]')
+        const svg = route.ownerSVGElement
+        const anchor = key => svg.querySelector('[data-node="'+key+'"]').getScreenCTM()
+        check(route.dataset.from === from && route.dataset.to === to, id+' wrong destination')
+        if (id === 'pay') {
+          check(getComputedStyle(route.querySelector('.lit-rail')).stroke === 'rgb(244, 183, 40)', 'missing gold payment')
+          check(svg.querySelector('[data-node=network] use[href="#vault"]'), 'network vault missing')
+        }
+        const lines = route.querySelectorAll('polyline')
+        check(lines.length === 3,id+' missing rail')
+        for (const line of lines) {
+          const start = line.getPointAtLength(0).matrixTransform(line.getScreenCTM())
+          const end = line.getPointAtLength(line.getTotalLength()).matrixTransform(line.getScreenCTM())
+          check(near(start.x,anchor(from).e) && near(start.y,anchor(from).f),id+' misses '+from)
+          check(near(end.x,anchor(to).e) && near(end.y,anchor(to).f),id+' misses '+to)
+        }
+      }
+    }
+  }
+}
+
 function checkLayout() {
   const cache = join(homedir(), '.cache/ms-playwright')
   const firefox = process.env.FIREFOX_BIN || (existsSync(cache) && readdirSync(cache)
@@ -351,7 +467,9 @@ function checkLayout() {
     const file = join(temp,'site','measure.html')
     writeFileSync(file, `<!doctype html><iframe src="index.html"></iframe>
       <iframe sandbox="allow-same-origin" src="index.html"></iframe>
-      <script>onload = () => (${measureHome})().then(() => dump('LAYOUT OK\\n'),
+      <iframe class="agent-frame" src="402/index.html"></iframe>
+      <iframe class="agent-frame" sandbox="allow-same-origin" src="402/index.html"></iframe>
+      <script>onload = () => (${measureHome})().then(${measureAgent}).then(() => dump('LAYOUT OK\\n'),
         e => dump('LAYOUT FAIL ' + e.message + '\\n')).finally(() => window.close())</script>`)
     const log = join(temp, 'browser.log')
     const fd = openSync(log, 'w')
@@ -369,6 +487,7 @@ function checkLayout() {
   }
 }
 checkLayout()
+console.log('PASS  Firefox /402 routes, wall, text, targets and overflow with and without script at 1280, 1024, 768, 390 and 320')
 console.log('PASS  Firefox home widths, label sizes, gold and Technical view height at 1366, 1280, 768, 390 and 320')
 
 const renamed = { ...config, family: 'Linden', noindex: false }

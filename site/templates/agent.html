@@ -1,103 +1,97 @@
-<div class="hero grid">
+{{objects}}
+<div class="agent-hero">
   <div class="stack">
-    <p class="kicker">{{agentAudience}}</p>
-    <h1>Your agent can buy pages with Zcash</h1>
-    <p class="lead">{{definition}} You choose the sellers, payment addresses and spending limits. {{agent}} checks each request on your machine.</p>
-    <div class="note"><strong>{{early}}. {{testnet}} Build from source.</strong><p>{{warning}}</p></div>
-    <div class="actions"><a class="button" href="#evidence">Evidence</a><a href="{{docsUrl}}#agent">Documentation status</a></div>
+    <h1>Your agent can buy pages with Zcash. <span>It never holds your key.</span></h1>
+    <p class="lead">You choose the sellers, the payment addresses and the spending limits. {{agent}} checks every request on your machine. Installed as described below, a hijacked agent cannot change those rules; it can still spend what the limits allow.</p>
+    <a class="button" href="#isolation">See what a hijacked agent can do</a>
+    <p class="warning"><strong>{{early}}. {{testnet}}</strong> {{warning}}</p>
   </div>
-  {{device}}
+  <div class="art">{{device}}</div>
 </div>
 <section id="flow">
   <h2>How it works</h2>
-  <p class="lead">The {{agent}} daemon is a program that runs in the background on your machine. It pays with test coins on a test network.</p>
-  <div class="grid flow">
-    <div class="drawing">
-      <div class="heads" aria-hidden="true">{{stripHeads}}</div>
-      <ol class="summary" aria-label="Page purchase">{{stripRows}}</ol>
-      <a href="{{homeUrl}}#purchase">See the full purchase</a>
-    </div>
-    <div class="panel">
-      <div><h3>Request a page</h3><p>Your agent asks the daemon for a page. The seller replies with {{paymentRequired}} The price and payment details use a format called x402.</p></div>
-      <div><h3>Check your rules</h3><p>The daemon checks {{ruleText}}. A failed check stops the payment.</p></div>
-      <div><h3>Pay the seller</h3><p>The daemon sends shielded Zcash (ZEC) and returns the seller’s response to your agent. {{shieldAmount}}</p></div>
-    </div>
+  <ol class="sequence">
+    <li>
+      {{requestScene}}
+      <h3>Your agent asks</h3>
+      <p>HTTP 402 means payment is required. The price and payment details use the x402 format.</p>
+    </li>
+    <li>
+      {{rulesScene}}
+      <h3>{{agent}} checks your rules</h3>
+      <p>The daemon is a program that runs in the background. A failed check stops the payment.</p>
+    </li>
+    <li>
+      {{paymentScene}}
+      <h3>It pays and brings the page back</h3>
+      <p>The daemon sends shielded Zcash (ZEC). {{shieldAmount}}</p>
+    </li>
+  </ol>
+  <div class="sellers">
+    <a href="{{homeUrl}}#purchase" class="cue">See the full purchase</a>
+    <p>Sellers must be on your allowed list and accept Zcash in the supported x402 format. {{sellers}} No public seller has been tested.</p>
   </div>
-  <p class="thin">Sellers must be on your allowed list and accept Zcash in the supported x402 format. {{sellers}} No public seller has been tested.</p>
 </section>
 <section id="isolation">
   <h2>{{isolationTitle}}</h2>
-  <div class="grid isolation">
-    <div class="picker">
-      <figure id="accounts">
-        <div class="boundary">
-          <div class="source">
-            <h3>Agent's account</h3>
-            <span data-action>{{readKey}}</span>
-            <div class="attempt"><span class="clip"><span class="wire"></span></span></div>
-            <span class="gate">Rules</span>
-          </div>
-          <div class="daemon">
-            <h3>Daemon's account</h3>
-            <ul>
-              <li class="target">Spending key</li>
-              <li>Limits</li>
-              <li>Spending record</li>
-              <li>Saved payment address</li>
-            </ul>
-          </div>
-        </div>
-        <figcaption>
-          <strong>{{condition}}</strong>
-          <a href="#setup">Required setup</a>
-          <a href="#evidence">Evidence</a>
-        </figcaption>
-      </figure>
-      <ul class="attempts">
-        <li><button aria-controls="accounts" aria-pressed="true">
-          <b>{{readKey}}</b>
-          <span>The agent account cannot read the spending key.</span>
-        </button></li>
-        <li><button aria-controls="accounts" aria-pressed="false">
-          <b>Raise the limit</b>
-          <span>Only the owner sets limits. The agent cannot raise them.</span>
-        </button></li>
-        <li><button aria-controls="accounts" aria-pressed="false">
-          <b>Erase the spending record</b>
-          <span>The daemon records spending. The agent cannot reset its spending history.</span>
-        </button></li>
-        <li><button aria-controls="accounts" aria-pressed="false">
-          <b>Change the payment address</b>
-          <span>A different address stops the payment. {{addressCheck}}</span>
-        </button></li>
-        <li><button aria-controls="accounts" aria-pressed="false" data-allowance>
-          <b>Spend the allowance</b>
-          <span>The agent can spend its full allowance.</span>
-        </button></li>
-      </ul>
-      <div class="sr" aria-live="polite" aria-atomic="true"></div>
+  <figure id="accounts">
+    <div class="boundary">
+      <div class="sides">
+        <h3>Agent's account</h3>
+        <h3>Daemon's account</h3>
+      </div>
+      <div class="wall" aria-hidden="true"></div>
+      <div class="attempt">
+        <div><b>{{readKey}}</b><p>The agent account cannot read the spending key.</p></div>
+        {{blocked}}
+        <div class="asset">{{keyIcon}}Spending key</div>
+      </div>
+      <div class="attempt">
+        <div><b>Raise the limit</b><p>Only the owner sets limits. The agent cannot raise them.</p></div>
+        {{blocked}}
+        <div class="asset">{{limitsIcon}}Limits</div>
+      </div>
+      <div class="attempt">
+        <div><b>Erase the spending record</b><p>The daemon records spending. The agent cannot reset its spending history.</p></div>
+        {{blocked}}
+        <div class="asset">{{recordIcon}}Spending record</div>
+      </div>
+      <div class="attempt">
+        <div><b>Edit the saved address</b><p>A different address stops the payment. {{addressCheck}}</p></div>
+        {{blocked}}
+        <div class="asset">{{addressIcon}}Saved payment address</div>
+      </div>
+      <div class="attempt allowance">
+        <div><b>Spend the allowance</b><p>The agent can spend its full allowance.</p></div>
+        <div class="pass"><i class="beam"></i><span class="gate">your rules</span></div>
+        <div class="asset">{{zecIcon}}ZEC payment</div>
+      </div>
     </div>
-    <div class="panel" id="setup">
+    <figcaption id="setup">
       <h3>Required setup</h3>
+      <strong>{{condition}}</strong>
       <p>The daemon holds the spending key, which authorizes payments. The agent can pay without access to that key.</p>
-      <p>{{condition}} Use native Linux, not WSL, macOS or Windows. The agent runs under its own account. That account is not the daemon's account and not the account you log in with. It has no path to root: no sudo or doas rights and no control of Docker or another container runtime. It cannot read the daemon's logs. The daemon and its scripts are installed from a folder only root can write. The Docker Compose setups are outside this claim.</p>
+      <ul>
+        <li>Use native Linux, not WSL, macOS or Windows.</li>
+        <li>The agent runs under its own account. That account is not the daemon's account and not the account you log in with.</li>
+        <li>It has no path to root: no sudo or doas rights and no control of Docker or another container runtime.</li>
+        <li>It cannot read the daemon's logs.</li>
+        <li>The daemon and its scripts are installed from a folder only root can write.</li>
+        <li>The Docker Compose setups are outside this claim.</li>
+      </ul>
       <p class="gloss">WSL means Windows Subsystem for Linux. Root is the system administrator account.</p>
-    </div>
-  </div>
+    </figcaption>
+  </figure>
 </section>
 <section id="evidence">
   <h2>Evidence</h2>
-  <div class="grid trio">
-    <article class="panel"><h3>Isolation checks</h3><strong class="figure">20 of 20</strong><p>All checks passed in one run on one cloud virtual machine running native Linux on 2026-11-24.</p></article>
-    <article class="panel"><h3>Proof and signature</h3><strong class="figure">About 1.8 s</strong><p>One run on an i7-8750H under WSL2 with the proving key already loaded. The proof alone took about 1.7 s (median of 5 runs on the same machine).</p></article>
-    <article class="panel"><h3>Full paid request</h3><strong class="figure">25.9 s</strong><p>Median of 20 local runs on a Ryzen 7 5700X3D. The test record is dated 2026-11-20.</p></article>
+  <div class="results">
+    <article><h3>Isolation checks</h3><strong>20 <small>of</small> 20</strong><p>All checks passed in one run of the isolation demo script on one cloud virtual machine running native Linux on 2026-11-24.</p></article>
+    <article><h3>Proof and signature</h3><strong><small>About</small> 1.8 s</strong><p>One run on an i7-8750H under WSL2 with the proving key already loaded. The proof alone took about 1.7 s (median of 5 runs on the same machine).</p></article>
+    <article><h3>Full paid request</h3><strong>25.9 s</strong><p>Median of 20 local runs on a Ryzen 7 5700X3D. The test record is dated 2026-11-20.</p></article>
   </div>
 </section>
 <section id="limits">
   <h2>Limits</h2>
   <ul class="grid limits"><li>{{visibility}}</li><li>You can pause new payments. You cannot recall a payment once the daemon sends it.</li></ul>
 </section>
-<div class="panel cross">
-  <div><h2>Do you sell pages?</h2><p>Shop checkout · {{stage}}</p></div>
-  <a href="{{shopUrl}}">{{shop}}</a>
-</div>

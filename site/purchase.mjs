@@ -1,5 +1,5 @@
 import { world } from './world.mjs'
-// Lane order also defines the three-column summary on the agent page.
+import { scenes as agentScenes } from './agent.mjs'
 export function purchase({ agent, shop, memo }, svg) {
   const lanes = {
     buyer: 'Agent', wallet: agent, store: 'Shop', checkout: shop, network: 'Zcash network'
@@ -45,31 +45,8 @@ export function purchase({ agent, shop, memo }, svg) {
     'The wallet sends shielded Zcash (ZEC) to the network.',
     'The shop checks the payment and sends the page.'
   ]
-  const art = { wallet: ['device', '66 37 508 450'], checkout: ['receipt', '6 36 308 208'] }
-  const keys = Object.keys(lanes)
-  const heads = actors => Object.entries(actors).map(([key, name]) => {
-    const drawing = art[key]
-    const icon = drawing ? `<svg viewBox="${drawing[1]}" fill="none"><use href="#${drawing[0]}"/></svg>` : ''
-    return `<div class="${key}">${icon}<b>${name}</b></div>`
-  }).join('')
   const steps = scenes.flatMap(([name, entries], scene) =>
     entries.map(([ms, cargo, tag, from, to, kind, label, caption]) => ({ name, scene, ms, cargo, tag, from, to, kind, label, caption })))
-  const local = ({ from, to }, actors) => from === to || !actors[to]
-  const route = `<span class="route" aria-hidden="true"><span class="wire"></span></span>`
-  function connection(step, i, actors, path) {
-    const { from, to, kind, label } = step
-    return `<span class="connection">
-        <span class="origin"><span class="number">${i+1}</span>
-          <span class="parties">${actors[from]}${local(step, actors) ? '' : ` <i aria-hidden="true"></i><span class="sr">to </span>${actors[to]}`}</span>
-          <span class="verb">${kind}</span></span>
-        <span class="label-text">${label}</span>${path}
-      </span>`
-  }
-
-  const lane = ({ from, to }) => {
-    const a = keys.indexOf(from), b = keys.indexOf(to)
-    return `lane-${Math.min(a,b)}${a>b?' reverse':''}`
-  }
   const labels = {
     buyer: ['Agent', 'buys for its owner', 'MCP or SDK'],
     wallet: [svg.agent, "the agent's wallet", 'Rust daemon'],
@@ -84,15 +61,6 @@ export function purchase({ agent, shop, memo }, svg) {
   const rows = steps.map(({name,scene,kind,caption,from,to,label,ms,cargo,tag},i) =>
     `<li data-step="${i+1}" data-scene="${scene}" data-kind="${kind}" data-from="${from}" data-to="${to}" data-cargo="${cargo}" data-tag="${tag}" data-ms="${ms}" data-caption="${cargo === 'confirm' ? 'Page received. Three confirmations come next.' : cargo === 'token' ? caption : captions[scene]}">
       <b>${name}</b> <span>${cargo === 'price' ? label + '. ' : ''}${caption}</span></li>`).join('')
-  // Show payment at the wallet. The seller never replaces the network as its destination.
-  const actors = { buyer: lanes.buyer, wallet: lanes.wallet, store: 'Seller' }
-  const stripSteps = steps.filter(({ from, to, kind }) => actors[from] && (actors[to] || kind === 'pays'))
-  const stripRows = stripSteps.map((step, i) => {
-    const state = local(step, actors)
-    return `<li data-kind="${step.kind}" class="${state ? 'wallet-state' : lane(step)}">
-      ${connection(step, i, actors, state ? '' : route)}
-    </li>`
-  }).join('\n')
-  return { world: world(labels, rules, demo), legend, stripHeads: heads(actors), stripRows,
-    buttons, rows, ruleText, stop }
+  return { world: world(labels, rules, demo), legend, buttons, rows, stop,
+    ...agentScenes(svg.agent, rules) }
 }

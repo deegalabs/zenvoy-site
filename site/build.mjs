@@ -1,3 +1,4 @@
+import { account } from './agent.mjs'
 import { purchase } from './purchase.mjs'
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -45,7 +46,6 @@ export function build(settings = config) {
     robots: settings.noindex === false ? '' : '<meta name="robots" content="noindex">',
     agentAudience: 'For agent owners',
     shopAudience: 'For shops',
-    definition: 'An agent is an AI program that shops for you.',
     testnet: 'Testnet only.',
     worth: 'The token has no value.',
     audienceTitle: 'Who it is for',
@@ -70,7 +70,7 @@ export function build(settings = config) {
     contracts: contracts.map(([label, address]) => link('https://testnet.bscscan.com/address/'+address,
       label+' ↗<code>'+address+'</code>')).join('\n')
   }
-  Object.assign(fields, purchase(fields, names(settings, 'svg')))
+  Object.assign(fields, account(), purchase(fields, names(settings, 'svg')))
   // Derive both sets of mobile labels from the accessible table headings.
   const table = render('visibility.html', fields)
   const viewers = [...table.matchAll(/<th role="rowheader" scope="row">(.*?)<\/th>/g)]
@@ -96,10 +96,16 @@ export function build(settings = config) {
       sections.map(([, anchor, title]) => link('#'+anchor, title)).join('') + '</nav>' : ''
     const nav = Object.entries({ agent, shop, docs: 'Docs' })
       .filter(([key]) => id !== key).map(([key, label]) => link(routes[key], label)).join('')
+    const status = id === 'home' ? fields.warning : fields.testnet + ' ' + fields.warning
     const html = render('layout.html', {
-      ...fields, content, sectionNav, nav, name, subject,
+      ...fields, content, nav, name, subject,
+      sectionNav: id === 'agent'
+        ? sectionNav + '<details class="menu"><summary>Sections</summary>' + sectionNav + '</details>'
+        : sectionNav,
       wordmark: tool ? fields[id] : family,
-      footerStatus: id === 'home' ? fields.warning : fields.testnet + ' ' + fields.warning,
+      footerStatus: id === 'agent'
+        ? '<strong>Resources</strong>' + link('#setup', 'Required setup')
+        : `<strong>Status</strong>\n        <p>${status}</p>`,
       assets: (path.includes('/') ? '../' : '') + 'assets'
     })
     mkdirSync(dirname(join(dist, path)), { recursive: true })

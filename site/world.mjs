@@ -28,8 +28,8 @@ const phone = {
   check: [145, 251], demo: [294, 676]
 }
 
-const icon = (id, transform = '') => `<use href="#${id}" transform="${transform}"/>`
-const group = ([x,y], contents, attrs = '') => `<g transform="translate(${x} ${y})" ${attrs}>${contents}</g>`
+export const icon = (id, transform = '') => `<use href="#${id}" transform="${transform}"/>`
+export const group = ([x,y], contents, attrs = '') => `<g transform="translate(${x} ${y})" ${attrs}>${contents}</g>`
 function model(key) {
   const shadow = icon('shadow', 'translate(4 54)')
   const pieces = {
@@ -43,6 +43,15 @@ function model(key) {
   }
   return shadow + '<ellipse class="glow" rx="157" ry="118" fill="url(#spot)"/>' + pieces[key]
 }
+export function track(nodes, id, from, to, bends = []) {
+  const points = [nodes[from], ...bends, nodes[to]].map(p => p.slice(0,2).join(',')).join(' ')
+  const line = cls => `<polyline class="${cls}" points="${points}"/>`
+  return `<g data-route="${id}" data-from="${from}" data-to="${to}">${line('groove')}${line('rail')}${line('lit-rail')}</g>`
+}
+export function models(nodes) {
+  return Object.entries(nodes).map(([key, [x,y,s]]) =>
+    group([x,y], `<g transform="scale(${s})">${model(key)}</g>`,`data-node="${key}"`)).join('')
+}
 const decks = {
   request: ['buyer','wallet'], ask: ['wallet','store'], charge: ['store','checkout'],
   find: ['checkout','network'], settle: ['checkout','bank'], pay: ['wallet','network']
@@ -51,13 +60,9 @@ export function world(actors, rules, demo) {
   function draw(layout) {
     const {size, nodes, bends, check} = layout
     const narrow = layout === phone
-    const tracks = Object.entries(decks).map(([id, [from,to]]) => {
-      const points = [nodes[from], ...bends[id] || [], nodes[to]].map(p => p.slice(0,2).join(',')).join(' ')
-      const line = cls => `<polyline class="${cls}" points="${points}"/>`
-      return `<g data-route="${id}" data-from="${from}" data-to="${to}">${line('groove')}${line('rail')}${line('lit-rail')}</g>`
-    }).join('')
-    const objects = Object.entries(nodes).map(([key, [x,y,s]]) =>
-      group([x,y], `<g transform="scale(${s})">${model(key)}</g>`,`data-node="${key}"`)).join('')
+    const tracks = Object.entries(decks).map(([id, [from,to]]) =>
+      track(nodes, id, from, to, bends[id])).join('')
+    const objects = models(nodes)
     const labels = Object.entries(nodes).map(([key, [,,,x,y]]) => {
       const [title,plain,tech] = actors[key]
       // Use deliberate line breaks on the narrow floor, with the same baseline in both modes.

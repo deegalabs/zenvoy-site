@@ -209,29 +209,75 @@ function choices(buttons, select) {
   }))
 }
 
-function isolation(picker) {
-  const picture = picker.querySelector('#accounts')
-  const targets = picture.querySelectorAll('.daemon li')
-  const buttons = picker.querySelectorAll('.attempts button')
-  const reset = () => picture.classList.remove('playing')
-  picture.addEventListener('animationend', reset)
-  reduced.addEventListener('change', reset)
-
-  choices(buttons, (button, index) => {
-    targets.forEach((item, i) => item.classList.toggle('target', i === index))
-    picture.querySelector('[data-action]').textContent = button.querySelector('b').textContent
-    picker.querySelector('[aria-live]').textContent = button.querySelector('span').textContent
-    picture.classList.toggle('allowed', button.hasAttribute('data-allowance'))
-    reset()
-    if (!reduced.matches) {
-      void picture.offsetWidth
-      picture.classList.add('playing')
+// All agent scenes are complete in the markup. Backwards fill rewinds
+// only the pieces waiting for their turn and leaves no styles behind.
+function agentScenes(sequence) {
+  const floors = [...sequence.querySelectorAll('.floor')]
+  const boundary = document.querySelector('.boundary')
+  const menu = document.querySelector('.menu')
+  menu.addEventListener('click', event => {
+    if (event.target.closest('a')) menu.open = false
+  })
+  menu.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      menu.open = false
+      menu.querySelector('summary').focus()
     }
+  })
+  if (reduced.matches) return
+
+  function animate(element, frames, delay, duration) {
+    element.animate(frames, {delay, duration, fill:'backwards', easing:'ease-in-out'})
+  }
+  const appear = [{opacity:0},{opacity:1}]
+  function travel(svg, piece, routes, delay, duration) {
+    const points = routes.flatMap((id,i) =>
+      Array.from(svg.querySelector(`[data-route="${id}"] .rail`).points).slice(i ? 1 : 0))
+    const cargo = svg.querySelector(`[data-piece="${piece}"]`)
+    animate(cargo,points.map(({x,y}) => ({transform:`translate(${x}px,${y}px)`})),delay,duration)
+    animate(cargo,[{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.88},{opacity:0}],delay,duration)
+  }
+  function play(floor, i, start = 0) {
+    const find = selector => floor.querySelector(selector)
+    if (i === 0) {
+      travel(floor,'request',['request','ask'],start,860)
+      travel(floor,'answer',['answer'],start+860,710)
+      animate(find('.reply'),appear,start+1020,420)
+    } else if (i === 1) {
+      animate(find('.cover'),[{transform:'none'},{transform:'translateY(-30px)'},{transform:'none'}],start,1240)
+      floor.querySelectorAll('.rule').forEach((rule,n) => animate(rule,appear,start+n*270,240))
+    } else {
+      travel(floor,'coin',['pay'],start,740)
+      travel(floor,'page',['page','return'],start+740,940)
+      animate(find('[data-route=pay] .lit-rail'),appear,start,340)
+      floor.querySelectorAll('.rest').forEach((item,n) => animate(item,appear,start+(n ? 1550 : 670),140))
+    }
+  }
+  function watch(element, start) {
+    const cancel = onceVisible(element, start)
+    reduced.addEventListener('change', () => {
+      cancel()
+      for (const animation of element.getAnimations({subtree:true})) animation.cancel()
+    }, {once:true})
+  }
+  if (matchMedia('(width < 48rem)').matches) {
+    floors.forEach((floor,i) => watch(floor, () => play(floor,i)))
+  } else {
+    watch(sequence, () => floors.forEach((floor,i) => play(floor,i,[0,1600,2900][i])))
+  }
+  watch(boundary, () => {
+    boundary.querySelectorAll('.attempt').forEach((row,i) => {
+      const vertical = matchMedia('(width < 44rem)').matches
+      const scale = vertical ? 'scaleY(0)' : 'scaleX(0)'
+      animate(row.querySelector('.beam'),[{transform:scale},{transform:'none'}],i*870,560)
+      row.querySelectorAll('.block span,.stop-mark,.allowance .asset').forEach(mark =>
+        animate(mark,appear,i*870+500,260))
+    })
   })
 }
 
-const picker = document.querySelector('#isolation .picker')
-if (picker) isolation(picker)
+const sequence = document.querySelector('.sequence')
+if (sequence) agentScenes(sequence)
 
 const viewers = document.querySelector('.viewers')
 if (viewers) {
