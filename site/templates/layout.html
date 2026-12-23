@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; script-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {{robots}}
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <title>{{name}} · {{subject}}</title>
+  <meta name="description" content="{{subject}} · {{name}}">
+  <link rel="stylesheet" href="{{assets}}/style.css">
+</head>
+<body id="top">
+  <a class="skip" href="#content">Skip to content</a>
+  <header>
+    <a class="logo" href="{{homeUrl}}" aria-label="{{name}} · Home">{{mark}}<span>{{logo}}</span></a>
+    <nav aria-label="Site">{{nav}}</nav>
+    {{sectionNav}}
+  </header>
+  <main id="content" tabindex="-1">
+    {{content}}
+  </main>
+  <footer>
+    <span>by DeegaLabs</span>
+    <nav aria-label="Footer">
+      <a href="{{homeUrl}}#together">{{comparisonTitle}}</a>
+      <a href="{{homeUrl}}#privacy">{{privacyTitle}}</a>
+      <a href="#top">Back to top ↑</a>
+    </nav>
+  </footer>
+</body>
+</html>

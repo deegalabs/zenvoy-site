@@ -1,0 +1,76 @@
+<div class="hero grid">
+  <div class="stack">
+    <p class="kicker">{{shopAudience}}</p>
+    <h1>Zcash checkout <span class="gold">for shops</span></h1>
+    <p class="lead">Buyers would pay in shielded Zcash (ZEC). {{shieldAmount}} With Receive ZEC, payments would go straight to your shop’s wallet. This is the product default. It is not built yet.</p>
+    <div class="note"><strong>{{stage}}. {{testnet}}</strong><p>{{warning}}</p></div>
+    {{checkout}}
+  </div>
+  <div class="dotted">
+    <div class="panel invoice">
+      <div class="split"><span class="label">Demo invoice</span><span class="tag">Testnet</span></div>
+      <div><h2>Market report</h2><span>Example shop</span></div>
+      <div class="thin">
+        <b class="gold">Buyer would pay</b>
+        <strong class="figure">0.0412 ZEC</strong>
+        <span>Shielded · Zcash testnet</span>
+      </div>
+      <div class="tear">
+        <b class="gold">Hackathon demo payout</b>
+        <strong class="figure">2.00 tUSDT</strong>
+        <span>Mock dollar token · BNB Smart Chain testnet</span>
+      </div>
+      <p class="thin">The fixed demo rate is not a market price. {{worth}} No funds move.</p>
+    </div>
+  </div>
+</div>
+{{options}}
+<section id="sale">
+  <h2>How a sale would work</h2>
+  <ol class="grid trio">
+    <li class="step"><h3>Offer the page</h3><p>Your shop would reply with an invoice and {{paymentRequired}} The buyer could use a Zcash wallet without an AI shopping agent.</p></li>
+    <li class="step"><h3>Match the payment</h3><p>The buyer would send shielded ZEC with the invoice memo. {{shop}} would check the amount and memo.</p></li>
+    <li class="step"><h3>Deliver once</h3><p>Your shop would check permission and release the page once. A message on the checkout page would not grant access.</p></li>
+  </ol>
+  <div class="note">
+    <p>Delivery and payout would be separate. In the demo, DeegaLabs would queue a payout to your registered BSC testnet account after three Zcash confirmations.</p>
+    <p><strong>{{refunds}} The service would keep and report late payments, underpayments and overpayments.</strong></p>
+  </div>
+</section>
+<section id="today">
+  <h2>What works today</h2>
+  <div class="grid trio progress">
+    <article class="panel highlighted">
+      <h3 class="tag">Deployed</h3>
+      <p>Both contracts are on BSC testnet.</p>
+      {{contracts}}
+      <p>The explorer has not verified the source code yet. The team sent one test payout by hand. No Zcash payment has triggered a payout yet.</p>
+    </article>
+    <article class="panel">
+      <h3 class="tag solid">Simulated</h3>
+      <p>The checkout page is a local simulation. It shows sample invoices and uses stand-in wallets. It opens no wallet and sends nothing.</p>
+      <p>{{wallet}}</p>
+    </article>
+    <article class="panel dashed">
+      <h3 class="tag dashed">Not built yet</h3>
+      <p>The invoice service would issue and track invoices. A program called the block watcher would look for Zcash payments.</p>
+      <p>No shop uses {{shop}} yet.</p>
+    </article>
+  </div>
+</section>
+<section id="public">
+  <h2>What becomes public</h2>
+  <div class="grid trio">
+    <div><h3>Shielded payment</h3><p>{{shield}} The transaction time and fee are visible.</p></div>
+    <div><h3>Public demo payout</h3><p>On BSC testnet, anyone could see the shop address, amount and time. The amount and time could link a payout to a request someone observed.</p></div>
+    <div><h3>Exact match</h3><p>{{match}} The invoice code in the memo or its digital fingerprint would also identify it. Payout alone would not prove delivery.</p></div>
+  </div>
+</section>
+<section id="undecided">
+  <h2>Not decided yet</h2>
+  <ul class="grid trio limits"><li>What fees would apply?</li><li>Where would the exchange rate come from?</li><li>How would a shop add the checkout?</li></ul>
+</section>
+<div class="panel cross">
+  <div><h2>Do your buyers use agents?</h2><p>{{together}}</p></div>
+  <a href="{{agentUrl}}">{{agent}} →</a>
+</div>
