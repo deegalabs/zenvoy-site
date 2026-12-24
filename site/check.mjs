@@ -12,13 +12,11 @@ import { build, config, dist, names } from './build.mjs'
 const files = () => readdirSync(dist, { recursive: true })
   .filter(path => statSync(join(dist, path)).isFile())
 const read = path => readFileSync(join(dist, path), 'utf8')
-const banned = /quantum|trustless|anonymous|untraceable|January|unhackable|production-ready|without showing who they are|—/i
+const banned = /\bsecure\b|quantum|trustless|anonymous|untraceable|January|unhackable|production-ready|without showing who they are|—/i
 const explorer = /^https:\/\/testnet\.bscscan\.com\/address\/0x[\da-f]{40}$/i
 const robotTag = '<meta name="robots" content="noindex">'
-const explorers = new Set()
 const escapedUrl = url => url.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const downloadUrls = Object.values(config.desktopDownloads).filter(Boolean).map(escapedUrl)
-let links = 0
 
 function checkNames(html, settings) {
   assert.doesNotMatch(html, /<title\b[^>]*>[^]*?(?:<|&lt;)(?:t?span)\b[^]*?<\/title>/i, 'Markup in title')
@@ -38,7 +36,7 @@ function checkNames(html, settings) {
 build()
 const output = files()
 const pages = output.filter(path => path.endsWith('.html'))
-assert.deepEqual(pages.sort(), ['402/index.html','404.html','docs/index.html','index.html','pay/index.html'])
+const docsPages = pages.filter(page => page.startsWith('docs/'))
 const script = 'assets/motion.js'
 assert.deepEqual(output.filter(path => /\.[cm]?js$/i.test(path)), [script])
 const motion = read(script)
@@ -48,13 +46,9 @@ assert.match(motion, /prefers-reduced-motion/)
 assert.match(motion, /visibilitychange/)
 assert.doesNotMatch(motion, /innerHTML|outerHTML|insertAdjacentHTML|document\s*\.\s*write|DOMParser|fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|(?:import|Function)\s*\(|eval|localStorage|sessionStorage|indexedDB|cookie|location|URLSearchParams|\.\s*style\b/i)
 for (const name of Object.values(names(config))) assert(!motion.includes(name))
-const ids = new Map()
 for (const page of pages) {
   const html = read(page)
   checkNames(html, config)
-  const list = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1])
-  assert.equal(list.length, new Set(list).size, 'Duplicate ID in ' + page)
-  ids.set(page, new Set(list))
   for (const tag of ['h1','main','header','footer','title']) {
     assert.equal(html.match(new RegExp('<'+tag+'[ >]', 'g'))?.length, 1, page+' '+tag)
   }
@@ -66,10 +60,11 @@ for (const page of pages) {
   assert(html.includes('href="#content"') && html.includes('by DeegaLabs'))
   assert.equal(html.includes(robotTag), config.noindex !== false)
   assert.match(html, /http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; script-src 'self'"/)
-  const src = (page.includes('/') ? '../' : '') + script
+  const src = posix.relative(posix.dirname(page), script)
   assert.deepEqual(html.match(/<script\b[^>]*>[^]*?<\/script>/gi), [`<script defer src="${src}"></script>`])
   assert.equal(html.match(/<script\b/gi).length, 1)
-  assert.doesNotMatch(html, /product\s+default|receive\s+ZEC|\bdaily limit\b|\breport\b|invoice code|\bsecure\b/i)
+  // The SDK and JSON examples use the literal /premium/report path.
+  assert.doesNotMatch(html.replaceAll('/premium/report"', '"'), /product\s+default|receive\s+ZEC|\bdaily limit\b|\breport\b|invoice code|\bsecure\b/i)
   const footer = html.split('<footer>')[1].split('</footer>')[0]
   const plain = footer.replace(/<[^>]*>/g,'').replace(/\s+/g,' ')
   const resource = {'402/index.html':'Required setup','pay/index.html':'What works today'}[page]
@@ -80,7 +75,8 @@ for (const page of pages) {
     assert(plain.includes(text), page+' footer: '+text)
   }
   assert.doesNotMatch(footer, /mailto:|github|\b20\d\d\b/i)
-  for (const path of ['/402/','/pay/','/#questions', '/pay/#privacy','/402/#isolation','/docs/','#top']) assert(footer.includes(path + '"'))
+  const guide = config.features.docs && ({'402/index.html':'402/first-payment/','pay/index.html':'pay/sale/'})[page]
+  for (const path of ['/402/','/pay/','/#questions', '/pay/#privacy','/402/#isolation','/docs/'+(guide || ''),'#top']) assert(footer.includes(path + '"'))
   assert.doesNotMatch(html, /<(?:base|style|form|iframe|object|embed|audio|video|image)\b|\s(?:on\w+|style|ping|action|poster|background)\s*=|http-equiv="refresh"|\.dc\.html|{{/i)
   // A single local candidate for the phone preview is the only allowed srcset.
   const candidates = [...html.matchAll(/\ssrcset\s*=\s*("[^"]*")?/gi)].map(m => m[1])
@@ -90,38 +86,100 @@ for (const page of pages) {
 
 // Only the two explorers, checkout and configured downloads may leave the site.
 // Nothing in this test opens a connection.
-function local(from, url) {
-  assert(url && url !== '#' && !/^(?:[\w+.-]+:|\/\/)|[\\\s]/.test(url), from+' '+url)
-  const [path, fragment] = url.split('#')
-  let target = path ? posix.resolve('/', posix.dirname(from), path).slice(1) : from
-  if (path.endsWith('/')) target = posix.join(target, 'index.html')
-  assert(output.includes(target), 'Missing file from '+from+' to '+url)
-  if (fragment) assert(ids.get(target)?.has(fragment), 'Missing ID from '+from+' to '+url)
-}
-for (const path of output.filter(file => /\.(css|html)$/.test(file))) {
-  const source = read(path)
-  assert.doesNotMatch(source, banned)
-  assert.doesNotMatch(source, /@import|image-set\(|\.dc\.html/i)
-  for (const [, url] of source.matchAll(/url\(\s*['"]?([^'")\s]+)['"]?\s*\)/gi)) local(path, url)
-  for (const [, tag, attr, , url] of source.matchAll(/<(\w+)\b[^>]*?\s(href|src|srcset)=(["'])(.*?)\3/gi)) {
-    if (tag === 'a' && attr === 'href') {
-      links++
-      if (path === 'pay/index.html' && explorer.test(url)) {
-        explorers.add(url)
-        assert(source.includes('<code>'+url.split('/').at(-1)+'</code>'))
-        continue
-      }
-      if (path === 'pay/index.html' && url === config.checkoutUrl) continue
-      if (path === '402/index.html' && config.features.desktop && config.features.desktopDownload && downloadUrls.includes(url)) continue
-      if (config.baseUrl && url.startsWith(config.baseUrl+'/')) {
-        local(path, url.slice(config.baseUrl.length))
-        continue
-      }
-    }
-    local(path, url)
+function checkLinks(features, load = read) {
+  const output = files()
+  const base = escapedUrl(config.baseUrl.replace(/\/$/, ''))
+  const explorers = new Set()
+  const ids = new Map()
+  const graph = new Map()
+  let links = 0
+  for (const page of output.filter(file => file.endsWith('.html'))) {
+    const html = load(page)
+    const list = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1])
+    assert.equal(list.length, new Set(list).size, 'Duplicate ID in ' + page)
+    ids.set(page, new Set(list))
+    if (page.startsWith('docs/')) graph.set(page, new Set())
   }
+  function local(from, url) {
+    assert(url && url !== '#' && !/^(?:[\w+.-]+:|\/\/)|[\\\s]/.test(url), from+' '+url)
+    const [path, fragment] = url.split('#')
+    let target = path ? posix.resolve('/', posix.dirname(from), path).slice(1) : from
+    if (path.endsWith('/')) target = posix.join(target, 'index.html')
+    assert(output.includes(target), 'Missing file from '+from+' to '+url)
+    if (fragment) assert(ids.get(target)?.has(fragment), 'Missing ID from '+from+' to '+url)
+    return target
+  }
+  for (const path of output.filter(file => /\.(css|html)$/.test(file))) {
+    const source = load(path)
+    assert.doesNotMatch(source, banned, 'Banned wording in '+path)
+    assert.doesNotMatch(source, /@import|image-set\(|\.dc\.html/i)
+    for (const [, url] of source.matchAll(/url\(\s*['"]?([^'")\s]+)['"]?\s*\)/gi)) local(path, url)
+    for (const [, tag, attr, , url] of source.matchAll(/<(\w+)\b[^>]*?\s(href|src|srcset)\s*=\s*(["'])(.*?)\3/gi)) {
+      if (tag === 'a' && attr === 'href') {
+        links++
+        if (['pay/index.html','docs/pay/contracts/index.html'].includes(path) && explorer.test(url)) {
+          explorers.add(url)
+          assert(source.includes('<code>'+url.split('/').at(-1)+'</code>'))
+          continue
+        }
+        if (path === 'pay/index.html' && url === config.checkoutUrl) continue
+        if (path === '402/index.html' && features.desktop && features.desktopDownload && downloadUrls.includes(url)) continue
+        const target = local(path, base && url.startsWith(base+'/') ? url.slice(base.length) : url)
+        if (path.startsWith('docs/') && target.startsWith('docs/')) graph.get(path).add(target)
+        continue
+      }
+      local(path, url)
+    }
+  }
+  assert.equal(explorers.size, 2)
+
+  const start = 'docs/index.html'
+  const reached = new Set([start])
+  for (const page of reached) {
+    for (const target of graph.get(page)) reached.add(target)
+  }
+  for (const page of graph.keys()) assert(reached.has(page), 'Orphaned article: '+page)
+  const slugs = features.docs ? [
+    'how-it-works','visibility','terms','402/first-payment','402/isolated-install',
+    '402/spending-rules','402/pause','402/api','402/errors','402/agent',
+    ...(features.desktop ? ['402/desktop'] : []),
+    'pay/sale','pay/invoice-states','pay/checkout','pay/contracts'
+  ] : []
+  const expected = [start,...slugs.map(slug => 'docs/'+slug+'/index.html')]
+  assert.deepEqual([...ids.keys()].sort(), [...expected,'402/index.html','404.html','index.html','pay/index.html'].sort())
+  const agent = load('402/index.html')
+  assert.equal(agent.includes('/docs/402/desktop/'), features.docs && features.desktop)
+  if (!features.docs) {
+    assert.match(load(start), /The code repositories and documentation are not public yet/)
+    assert.match(load(start), /mock dollar token payouts in the hackathon demo/i)
+    return links
+  }
+  const url = page => base + '/' + posix.dirname(page) + '/'
+  for (const [i,page] of expected.entries()) {
+    const html = load(page)
+    assert.doesNotMatch(html, /zcash-faucet|github\.com|docs-src|\bADR-?\d+|\b[A-Z]{2,}-\d{2,}\b/i, page)
+    const stage = html.match(/<div class="doc-stage">([^]*?)<\/div>/)?.[1] ?? ''
+    assert(stage.includes(config.networkStage), 'Missing stage in '+page)
+    assert.match(stage, /pre-alpha|in development|preview/i)
+    const current = [...html.matchAll(/href="([^"]+)" aria-current="page"/g)].map(match => match[1])
+    assert.deepEqual(current, [url(page),url(page)], page)
+    assert(html.includes('rel="prev" href="'+url(expected.at(i-1))+'"'), page)
+    assert(html.includes('rel="next" href="'+url(expected[i+1] ?? start)+'"'), page)
+    assert.equal(html.match(/source is not public yet/gi)?.length ?? 0, i === 0 ? 1 : 0)
+    if (!features.desktop) assert.doesNotMatch(html, /Desktop app|#desktop/i)
+  }
+  const doors = load(start).split('class="doors">')[1].split('</div>')[0]
+  assert.deepEqual([...doors.matchAll(/<a href="([^"]+)"/g)].map(match => match[1]),
+    [base+'/docs/402/first-payment/',base+'/docs/pay/sale/'])
+  assert.match(doors, /I run an agent[^]*I run a shop/)
+  assert.match(load('docs/402/first-payment/index.html'), /public testnet faucet/)
+  if (features.desktop) assert.match(load('docs/402/desktop/index.html'), /\/402\/#desktop"/)
+  const matrix = html => html.match(/<table [^]*?<\/table>/)?.[0]
+  assert.equal(matrix(load('docs/visibility/index.html')), matrix(load('pay/index.html')))
+  return links
 }
-assert.equal(explorers.size, 2)
+
+const links = checkLinks(config.features)
 assert.equal(read('pay/index.html').includes('See the demo checkout'), config.checkoutUrl !== null)
 console.log(`PASS  ${pages.length} pages, ${links} links, IDs, anchors, headings, local resources, CSP and indexing`)
 for (const [page, stage] of [['index.html', /Pre-alpha[^]*Testnet demo, in development/], ['402/index.html',/Pre-alpha/], ['pay/index.html',/In development/]]) {
@@ -199,7 +257,10 @@ function checkDesktop(settings) {
   const afterFlow = agent.split('<section id="flow">')[1].split('</section>')[1]
   assert.match(afterFlow, /^\s*<section id="desktop">\s*<h2>Desktop app<\/h2>/)
   assert.equal(agent.match(/href="#desktop">Desktop app<\/a>/g)?.length, 2, 'Both section menus')
-  const preview = agent.split('<section id="desktop">')[1].split('</section>')[0]
+  const section = agent.split('<section id="desktop">')[1].split('</section>')[0]
+  const guide = '<a class="cue" href="'+base+'/docs/402/desktop/">Guide to the preview screens</a>'
+  assert.equal(section.includes(guide), settings.features.docs)
+  const preview = section.replace(guide,'')
   once(preview, 'Preview, sample data')
   once(preview, 'A window for the owner of the agent: see payments and refusals, read the spending rules and pause new payments.')
   once(preview, 'The app is a preview with sample data. It does not connect to '+names(settings).agent+' yet, and the installable version has not been built.')
@@ -235,11 +296,27 @@ const available = {
 }
 try {
   checkDesktop(config)
+  for (const docs of [false,true]) {
+    for (const desktop of [false,true]) {
+      const features = { ...config.features, docs, desktop }
+      build({ ...config, features })
+      checkLinks(features)
+    }
+  }
+  console.log('PASS  Docs on/off × desktop on/off, links, menus, reading order, reachability and shared table')
+  // Perturb the generated pages in memory. Each defect must fail for its own reason.
+  const enabled = { ...config.features, docs:true, desktop:true }
+  const broken = change => () => checkLinks(enabled, file => change(read(file), file))
+  assert.throws(broken(html => html.replaceAll('/docs/terms/', '/docs/missing/')), /Missing file/)
+  assert.throws(broken(html => html.replaceAll('/docs/terms/', '/docs/')), /Orphaned article/)
+  assert.throws(broken((html, file) => file === 'docs/index.html' ? html+'<p>secure</p>' : html), /Banned wording/)
+  assert.throws(() => build({ ...config, features:{ ...enabled, docs:'false' } }), /boolean/)
+  console.log('PASS  Rejected broken link, orphaned article, banned wording and invalid docs flag')
   for (const [desktop, desktopDownload, desktopDownloads] of [
     [false,false,unavailable], [false,true,available], [true,false,available],
     [true,true,unavailable], [true,true,available], [true,true,{ ...available, windows:null }]
   ]) {
-    const settings = { ...config, features:{ desktop, desktopDownload }, desktopDownloads }
+    const settings = { ...config, features:{ ...config.features, desktop, desktopDownload }, desktopDownloads }
     build(settings)
     checkDesktop(settings)
   }
@@ -257,7 +334,7 @@ const pay = read('pay/index.html')
 const shop = names(config).shop
 const paySection = id => pay.split('<section id="'+id+'">')[1]?.split('</section>')[0] ?? ''
 assert.doesNotMatch(pay, /the agent would pay|How the shop would be paid|Do your buyers use agents/i)
-assert.match(read('docs/index.html'), /mock dollar token payouts in the hackathon demo/i)
+
 once(pay, 'Sell pages for shielded Zcash. Deliver each one once.')
 once(pay, shop+' would give your shop an invoice, match the payment and tell your server when to release the page.')
 once(pay, 'In development. Testnet only. Not audited by a third party. Do not use real funds.')
@@ -438,6 +515,25 @@ async function measureWidths() {
     const doc = frame.contentDocument
     const root = doc.documentElement
     const initial = [...doc.querySelectorAll('details')].map(item => [item,item.open])
+    const docs = doc.querySelector('.docs')
+    if (docs) {
+      // Capture exactly what Copy would write without touching the system clipboard.
+      const script = !frame.hasAttribute('sandbox')
+      let copied
+      Object.defineProperty(frame.contentWindow.navigator, 'clipboard', {
+        value: { async writeText(text) { copied = text } }
+      })
+      for (const pre of docs.querySelectorAll('pre')) {
+        const button = pre.previousElementSibling.querySelector('button')
+        const code = pre.querySelector('code')
+        if (!!button !== script || !code?.textContent.trim() || !code.getClientRects().length)
+          throw Error(frame.src+' code block or copy button')
+        if (!script) continue
+        copied = null
+        button.click()
+        if (copied !== code.textContent) throw Error(frame.src+' copy changed the code')
+      }
+    }
     await doc.fonts.ready
     if (getComputedStyle(root).scrollbarWidth !== 'thin' || getComputedStyle(root).scrollbarColor === 'auto')
       throw Error('missing scrollbar theme')
@@ -450,6 +546,16 @@ async function measureWidths() {
         frame.getBoundingClientRect()
         const context = frame.src+' '+width+'px gutter '+gutter
         if (root.clientWidth !== width-gutter) throw Error(context+' got '+root.clientWidth)
+        if (docs) {
+          const wide = width >= 1024
+          const visible = selector => !!docs.querySelector(selector).getClientRects().length
+          if (visible('aside > nav') !== wide || visible('.menu summary') === wide || !visible('.doc-stage'))
+            throw Error(context+' docs navigation or stage')
+          if (!wide) {
+            docs.querySelector('.menu').open = true
+            if (!visible('.menu [aria-current]')) throw Error(context+' missing menu entry')
+          }
+        }
         const caption = doc.querySelector('.readout')
         if (caption) {
           const lineHeight = parseFloat(getComputedStyle(caption).lineHeight)
@@ -1022,7 +1128,8 @@ function checkLayout(reduced) {
       <iframe class="agent-frame" sandbox="allow-same-origin" src="402/index.html"></iframe>
       <iframe class="pay-frame" src="pay/index.html"></iframe>
       <iframe class="pay-frame" sandbox="allow-same-origin" src="pay/index.html"></iframe>
-      <iframe src="docs/index.html"></iframe>
+      ${docsPages.map(page => `<iframe src="${page}"></iframe>
+        <iframe sandbox="allow-same-origin" src="${page}"></iframe>`).join('\n')}
       <iframe src="404.html"></iframe>
       <script>${checkRails}
       ${measureWidths}
@@ -1048,10 +1155,14 @@ function checkLayout(reduced) {
 }
 checkLayout(true)
 checkLayout(false)
+if (config.features.docs) console.log('PASS  Firefox docs navigation, stage, code and copy with and without script')
 console.log('PASS  Firefox /pay rails, text, targets, visibility, controls and overflow with and without script at 1280, 1024, 768, 390 and 320')
 console.log('PASS  Firefox /402 routes, wall, text, targets and overflow with and without script at 1280, 1024, 768, 390 and 320')
 console.log('PASS  Firefox all pages with 0 and 15 px scrollbars, home fit, labels, Questions, reduced motion, all loops and refusal')
 
+// Command names, paths and SDK imports are protocol literals, independent of branding.
+const literals = html => html.match(/<code>[^]*?<\/code>/g) ?? []
+const examples = new Map(docsPages.map(page => [page, literals(read(page))]))
 const renamed = { ...config, family: 'Linden', networkStage:'Testnet and mainnet', payoutNetwork:'Other chain', noindex: false, checkoutUrl:'https://example.invalid/checkout' }
 const nextNames = names(renamed)
 try {
@@ -1060,7 +1171,12 @@ try {
   const originals = Object.values(names(config))
   const generated = files()
   for (const file of generated) {
-    const data = (file + '\n' + read(file)).toLowerCase()
+    let source = read(file)
+    if (examples.has(file)) {
+      assert.deepEqual(literals(source), examples.get(file), 'Changed code in '+file)
+      source = source.replace(/<code>[^]*?<\/code>/g, '')
+    }
+    const data = (file + '\n' + source).toLowerCase()
     for (const old of originals) assert(!data.includes(old.toLowerCase()), 'Previous name in '+file)
   }
   for (const [page, name] of [['index.html',renamed.family],['402/index.html',nextNames.agent],['pay/index.html',nextNames.shop]]) {

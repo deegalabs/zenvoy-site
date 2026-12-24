@@ -1,0 +1,14 @@
+<p class="lead">Stop new requests and check the spending record before you let your agent pay again.</p>
+<h2>Pause a running playground</h2>
+<p>With only the demo daemon running, send it <code>SIGUSR1</code> from another terminal.</p>
+<div class="code-bar">Playground</div>
+<pre><code>kill -USR1 $(pgrep -f 'zenvoyd .*run')</code></pre>
+<p>Check that <code>status</code> shows <code>"paused": true</code>. New calls to <code>pay_and_fetch</code> return <code>paused</code>, even for free pages. A payment approved before the pause can still go through.</p>
+<h2>Check before resuming</h2>
+<p>You can also pause a stopped daemon with <code>zenvoyd pause</code> and your passphrase. The pause survives a restart. The daemon can also pause itself if it sees spending it did not approve.</p>
+<p>Stop the daemon with Ctrl+C. Use the owner commands for the wallet you paused. Review <code>zenvoyd ledger export</code> first. Resuming acknowledges every spend dated through that moment, including any the wallet has yet to show.</p>
+<h2>Resume</h2>
+<p>Use <code>zenvoyd resume</code> with the daemon stopped. For the playground built under WSL, use the wallet path below.</p>
+<div class="code-bar">Playground · WSL</div>
+<pre><code>~/zenvoy-target/ws/release/zenvoyd --dir ~/.zenvoy-playground/wallet resume</code></pre>
+<p>Enter your passphrase and start the daemon again. The agent cannot resume on its own.</p>

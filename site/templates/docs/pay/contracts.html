@@ -1,0 +1,7 @@
+<p class="lead">Check the two contract addresses and the limits on shop payouts on BSC testnet (chain ID 97).</p>
+<div class="contract-links">{{contracts}}</div>
+<p>The explorer has yet to verify the contract source. The team sent a test payout by hand. No Zcash payment has triggered one.</p>
+<h2>Who can pay a shop?</h2>
+<p>The owner registers shops, sets a cap per UTC day and can pause payouts. Only the account called the settler can call <code>settle</code>. The contract pays a registered shop in tUSDT, a test token with no value.</p>
+<h2>What does the record prove?</h2>
+<p>Each contract pays an invoice key at most once. The <code>settled</code> flag only says that the key was used. The shop and amount match when <code>paymentOf</code> equals <code>paymentHash(merchant, amount)</code>.</p>

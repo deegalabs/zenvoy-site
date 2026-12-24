@@ -1,0 +1,15 @@
+<p class="lead">Send a request to the local daemon and read the result without handling a spending key.</p>
+<h2>Connect</h2>
+<p>On Linux and macOS, use <code>~/.zenvoy/&lt;network&gt;/zenvoyd.sock</code> or the path set by <code>--socket</code>. On Windows, use <code>\\.\pipe\zenvoyd-&lt;network&gt;</code>.</p>
+<p>Send one JSON object per line. Use only <code>method</code>, <code>params</code> and an optional <code>id</code> that the daemon echoes. Unknown fields and duplicate keys fail.</p>
+<h2><code>status</code></h2>
+<p>Send no parameters. The result contains <code>api_version</code>, <code>network</code>, <code>paused</code>, <code>synced</code>, <code>chain_tip</code>, <code>spendable_notes</code> and <code>features</code>.</p>
+<h2><code>pay_and_fetch</code></h2>
+<p>Pass an HTTPS <code>url</code> with a domain and no explicit port. Other parameters are <code>method</code>, <code>headers</code>, <code>body_base64</code> and <code>dry_run</code>. Keep the body empty for GET and HEAD.</p>
+<p class="note">Only send <code>dry_run</code> if <code>features</code> lists it. An older daemon could ignore the flag and pay. The default is <code>false</code>.</p>
+<div class="code-bar">JSON · Price preview</div>
+<pre><code>{"id": 8, "method": "pay_and_fetch", "params": {"url": "https://api.example.com/premium/report", "dry_run": true}}</code></pre>
+<p>A preview contacts the seller. For a compatible challenge it returns <code>verdict</code> with <code>allowed</code>, <code>amount_zats</code> and, on refusal, <code>code</code>. It reserves nothing.</p>
+<h2>Read the reply</h2>
+<p>When <code>ok</code> is true, the fetch <code>result</code> includes <code>status</code>, <code>content_type</code>, <code>body_base64</code> and <code>payment</code>. A payment has <code>txid</code>, <code>amount_zats</code> and <code>settlement_success</code>. Without payment the field is <code>null</code>.</p>
+<p>When <code>ok</code> is false, read <code>error</code> before retrying.</p>

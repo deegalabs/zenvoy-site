@@ -356,3 +356,25 @@ if (viewers) {
     })
   })
 }
+
+// Without script the same code stays visible and selectable.
+for (const bar of document.querySelectorAll('.docs .code-bar')) {
+  const code = bar.nextElementSibling.querySelector('code')
+  const button = document.createElement('button')
+  button.textContent = 'Copy'
+  button.setAttribute('aria-live', 'polite')
+  bar.append(button)
+  let reset
+  button.addEventListener('click', async () => {
+    clearTimeout(reset)
+    try {
+      await navigator.clipboard.writeText(code.textContent)
+      button.textContent = 'Copied'
+    } catch {
+      const selection = window.getSelection()
+      selection.selectAllChildren(code)
+      button.textContent = 'Selected'
+    }
+    reset = setTimeout(() => { button.textContent = 'Copy' }, 2500)
+  })
+}

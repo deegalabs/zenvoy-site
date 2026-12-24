@@ -1,0 +1,10 @@
+<p class="lead">See when your shop could release a page and when it would get paid.</p>
+<p class="note">Shop integration is not built yet.</p>
+<h2>One invoice for the request</h2>
+<p>Your shop would return HTTP 402 with an invoice. The buyer would send shielded test ZEC to {{shop}} with a memo that identifies the invoice.</p>
+<h2>One chance to deliver</h2>
+<p>{{shop}} would check that the request matches the invoice and that payments with the right address and memo cover the price in time. Your server would wait for permission before serving the page.</p>
+<p>That permission would use up the invoice. If the page failed to load, the buyer could lose access even after paying.</p>
+<h2>A separate payout</h2>
+<p>After three Zcash confirmations, {{shop}} would queue your payout in mock tUSDT on BSC testnet. The invoice would use a fixed test rate of 50 tUSDT per ZEC. The tokens have no value.</p>
+<p>You would bear the risk of early delivery. A payment seen before it reaches a block could disappear or arrive too late. Your shop would get no payout in either case.</p>

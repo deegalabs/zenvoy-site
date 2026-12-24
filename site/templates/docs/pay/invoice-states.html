@@ -1,0 +1,21 @@
+<p class="lead">Read an invoice state to see whether the checkout could ask for payment and what would happen next.</p>
+<p>The demo simulates these states. Only <code>CREATED</code> and <code>UNDERPAID</code> would allow a payment request before the timer runs out. No later state would reopen payment.</p>
+<h2>Payment open</h2>
+<dl>
+  <dt><code>CREATED</code></dt><dd>The buyer would have a new invoice.</dd>
+  <dt><code>UNDERPAID</code></dt><dd>Payments so far would cover only part of the price.</dd>
+</dl>
+<h2>Payment closed</h2>
+<dl>
+  <dt><code>SEEN</code></dt><dd>Matching payments would cover the price. The shop could deliver.</dd>
+  <dt><code>CONFIRMED</code></dt><dd>Enough funds would have arrived in time with three confirmations.</dd>
+  <dt><code>UNDER_REVIEW</code></dt><dd>A payment would have arrived late, disappeared or fallen short at the deadline. Contact the shop.</dd>
+  <dt><code>EXPIRED</code></dt><dd>The scan would have reached the end of the invoice’s lifetime without finding a payment.</dd>
+</dl>
+<h2>Shop payout</h2>
+<dl>
+  <dt><code>SETTLING</code></dt><dd>The payout would be in the queue.</dd>
+  <dt><code>FAILED_PAYOUT</code></dt><dd>The payout would have failed with none on record. A retry would return to <code>SETTLING</code>.</dd>
+  <dt><code>SETTLED</code></dt><dd>The contract would have paid the correct shop and amount.</dd>
+  <dt><code>PAYOUT_MISMATCH</code></dt><dd>The contract would show a different payout for that invoice. A person would need to check it.</dd>
+</dl>

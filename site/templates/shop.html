@@ -56,18 +56,7 @@
 </section>
 <section id="privacy">
   <h2>{{privacyTitle}}</h2>
-  <div class="visibility-tools">
-    <p id="visibility-key"><span class="seen">Sees it</span> <span class="hidden-detail">Hidden</span> means the record does not show that detail directly.</p>
-    <button class="viewers" aria-pressed="true" hidden>All viewers</button>
-    <span class="sr" aria-live="polite" aria-atomic="true"></span>
-  </div>
-  {{table}}
-  <div class="disclosures">{{disclosures}}</div>
-  <div id="public">
-    <h3>Linking a payout to a purchase</h3>
-    <p>The amount and time could link the public payout to a Zcash payment or an observed request. Anyone with the invoice key (the ID stored by the contract), the invoice memo or its digital fingerprint could identify the exact payout. A payout alone would not prove delivery.</p>
-    <p>A checkout host would see the visitor’s IP address. What an outside wallet reveals about its funds still needs testing.</p>
-  </div>
+  {{viewers}}
 </section>
 <section id="undecided">
   <h2>Not decided yet</h2>

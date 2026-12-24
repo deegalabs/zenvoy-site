@@ -4,7 +4,7 @@
   "payoutNetwork": "BNB Chain testnet",
   "baseUrl": "",
   "checkoutUrl": null,
-  "features": {"desktop": true, "desktopDownload": true},
+  "features": {"docs": true, "desktop": true, "desktopDownload": true},
   "desktopDownloads": {"linux": null, "windows": null, "macos": null},
   "noindex": true
 }

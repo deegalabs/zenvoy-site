@@ -1,0 +1,21 @@
+<p class="lead">Buy a page from the local demo seller for 50,000 zats and check that the daemon refuses a changed payment address.</p>
+<p class="note">Use a disposable Linux setup and test coins only. The playground runs the agent and daemon under one account. A hijacked agent could read the wallet files here. See the <a href="{{docsUrl}}402/isolated-install/">isolated install</a> for separate accounts.</p>
+<h2 class="step">Set up the playground</h2>
+<p>Start in the source folder on Ubuntu with Rust, a C compiler, <code>pkg-config</code>, <code>libssl-dev</code>, <code>protobuf-compiler</code>, curl and Git. Run as root. The demo uses port 443 and edits <code>/etc/hosts</code>.</p>
+<div class="code-bar">Terminal 1</div>
+<pre><code>bash demo/local-playground.sh setup</code></pre>
+<p>Enter a passphrase of at least 12 characters twice. The script builds the seller and daemon, creates a wallet and accepts the demo rules.</p>
+<h2 class="step">Start the daemon</h2>
+<div class="code-bar">Terminal 1</div>
+<pre><code>bash demo/local-playground.sh start</code></pre>
+<p>Enter the passphrase again. Leave the terminal open and wait for <code>agent API listening</code> and <code>synced</code>.</p>
+<h2 class="step">Get test ZEC</h2>
+<p>In a second terminal, print your wallet address from the same folder.</p>
+<div class="code-bar">Terminal 2</div>
+<pre><code>bash demo/local-playground.sh address</code></pre>
+<p>Use only the <code>utest1…</code> address to request test ZEC from a public testnet faucet. Ignore the command printed with the address.</p>
+<h2 class="step">Make the payment</h2>
+<div class="code-bar">Terminal 2</div>
+<pre><code>bash demo/local-playground.sh try</code></pre>
+<p>If <code>spendable_notes</code> is zero, the script stops. Wait for confirmations and run it again.</p>
+<p>Look for HTTP 200, the page and a <code>txid</code>. The address swap should return <code>payee_mismatch</code>. If payment fails, check the <a href="{{docsUrl}}402/errors/">error codes</a> before trying again. Press Ctrl+C in the first terminal to stop both programs.</p>

@@ -1,0 +1,16 @@
+<p class="lead">Set which sellers your agent can pay and how much it can spend in <code>policy.toml</code>.</p>
+<h2>Choose a seller</h2>
+<p>The default list is empty. For each allowed domain, save its payment address as <code>pay_to</code> and its price cap as <code>max_price_zats</code>. The seller’s <code>payTo</code> must match exactly. Use <code>paths</code> and <code>methods</code> to narrow access.</p>
+<h2>Set the limits</h2>
+<dl>
+  <dt><code>max_per_call_zats</code></dt><dd>The most a single purchase can cost.</dd>
+  <dt><code>max_fee_zats</code></dt><dd>The highest network fee you allow per transaction.</dd>
+  <dt><code>daily_budget_zats</code></dt><dd>Spending over the last 24 hours, across all sellers and optionally per domain. Each purchase counts its price plus the full fee ceiling. Splitting notes also uses the global budget.</dd>
+  <dt><code>max_payments_per_minute</code></dt><dd>Payments allowed in the last 60 seconds.</dd>
+  <dt><code>max_internal_per_day</code></dt><dd>Internal transfers allowed in 24 hours.</dd>
+</dl>
+<h2>Accept a change</h2>
+<p>Stop the daemon, edit the file and run the daemon’s <code>policy-check</code> command. Read the summary. If it matches your intent, replace the placeholder with the printed hash and enter your passphrase when asked.</p>
+<div class="code-bar">Owner terminal</div>
+<pre><code>zenvoyd policy-accept --sha256 &lt;the sha256 above&gt;</code></pre>
+<p>Restart the daemon. It refuses to start with changes you have yet to accept.</p>

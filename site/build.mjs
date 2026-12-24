@@ -1,3 +1,4 @@
+import { documentation } from './docs.mjs'
 import { targetStyles } from './world.mjs'
 import { sale, visibility } from './sale.mjs'
 import { account } from './agent.mjs'
@@ -26,8 +27,8 @@ export function names({ family }, context = 'plain') {
   return { family: context === 'plain' ? family : escape(family), agent: product('402'), shop: product('Pay') }
 }
 
-function desktopFields({ features, desktopDownloads }, agent, agentUrl) {
-  const flags = ['desktop', 'desktopDownload']
+function desktopFields({ features, desktopDownloads }, agent, routes) {
+  const flags = ['desktop', 'desktopDownload', 'docs']
   for (const key of Object.keys(features)) {
     if (!flags.includes(key)) throw new Error('Unknown feature flag: ' + key)
   }
@@ -56,10 +57,12 @@ function desktopFields({ features, desktopDownloads }, agent, agentUrl) {
     return `<li>${icon}${label}</li>`
   })
   const downloads = features.desktopDownload ? `<ul class="downloads">${items.join('\n')}</ul>` : ''
+  const desktopDocs = features.docs
+    ? `<a class="cue" href="${routes.docs}402/desktop/">Guide to the preview screens</a>` : ''
   return {
-    desktop: features.desktop ? render('desktop.html', { agent, downloads }) : '',
+    desktop: features.desktop ? render('desktop.html', { agent, downloads, desktopDocs }) : '',
     desktopLink: features.desktop
-      ? `<a class="desktop-link" href="${agentUrl}#desktop">Desktop app in preview</a>` : ''
+      ? `<a class="desktop-link" href="${routes.agent}#desktop">Desktop app in preview</a>` : ''
   }
 }
 
@@ -82,7 +85,7 @@ export function build(settings = config) {
   const receipt = template('receipt.svg')
   const splitHeading = settings.networkStage.length > 8
   const fields = {
-    ...desktopFields(settings, agent, routes.agent),
+    ...desktopFields(settings, agent, routes),
     family, agent, shop, homeUrl: routes.home, agentUrl: routes.agent, shopUrl: routes.shop, docsUrl: routes.docs,
     mark: template('mark.svg'), objects: template('objects.svg'), device: template('device.svg'), receipt,
     invoice: render('invoice.svg', {
@@ -117,27 +120,30 @@ export function build(settings = config) {
   }
   const svg = names(settings, 'svg')
   Object.assign(fields, account(), purchase(fields, svg), sale(svg.shop), visibility(render('visibility.html', fields)))
+  fields.viewers = render('viewers.html', fields)
+  const docs = settings.features.docs
   const pages = [
     ['home', 'index.html', family, 'Zcash payments for agents and shops'],
     ['agent', '402/index.html', escape(raw.agent), 'Zcash payments for agent owners'],
     ['shop', 'pay/index.html', escape(raw.shop), 'Zcash checkout for shops'],
-    ['docs', 'docs/index.html', family, 'Documentation'],
+    ...(docs ? documentation(fields, settings.features, render) : [['docs', 'docs/index.html', family, 'Documentation']]),
     ['missing', '404.html', family, 'Page not found']
   ]
   rmSync(dist, { recursive: true, force: true })
   cpSync(join(here, 'assets'), join(dist, 'assets'), { recursive: true })
   appendFileSync(join(dist, 'assets/style.css'), targetStyles())
-  for (const [id, path, name, subject] of pages) {
-    const content = render(id + '.html', fields)
+  for (const [id, path, name, subject, content = render(id + '.html', fields)] of pages) {
     const sections = [...content.matchAll(/<section id="(\w+)">\s*<h2>([^<]+)<\/h2>/g)]
     const tool = id === 'agent' || id === 'shop'
     const sectionNav = tool ? '<nav aria-label="Sections">' +
       sections.map(([, anchor, title]) => link('#'+anchor, title)).join('') + '</nav>' : ''
+    const guide = id === 'agent' ? '402/first-payment/' : 'pay/sale/'
+    const docsUrl = docs && tool ? routes.docs + guide : routes.docs
     const nav = Object.entries({ agent, shop, docs: 'Docs' })
-      .filter(([key]) => id !== key).map(([key, label]) => link(routes[key], label)).join('')
+      .filter(([key]) => id !== key).map(([key, label]) => link(key === 'docs' ? docsUrl : routes[key], label)).join('')
     const status = fields.testnet + ' ' + fields.warning
     const html = render('layout.html', {
-      ...fields, content, nav, name, subject,
+      ...fields, content, nav, name, subject, docsUrl,
       sectionNav: tool
         ? sectionNav + '<details class="menu"><summary>Sections</summary>' + sectionNav + '</details>'
         : '',
@@ -145,7 +151,7 @@ export function build(settings = config) {
       footerStatus: tool
         ? '<strong>Resources</strong>' + (id === 'shop' ? link('#today', 'What works today') : link('#setup', 'Required setup'))
         : `<strong>Status</strong>\n        <p>${status}</p>`,
-      assets: (path.includes('/') ? '../' : '') + 'assets'
+      assets: '../'.repeat(path.split('/').length - 1) + 'assets'
     })
     mkdirSync(dirname(join(dist, path)), { recursive: true })
     writeFileSync(join(dist, path), html + '\n')

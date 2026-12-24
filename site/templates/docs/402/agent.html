@@ -1,0 +1,14 @@
+<p class="lead">Connect an agent to the daemon through MCP or call it from Python or TypeScript.</p>
+<h2>MCP tools</h2>
+<p>Run the Node.js adapter on the machine with the daemon socket. In the playground, this command prints the setup command for your environment.</p>
+<div class="code-bar">Playground</div>
+<pre><code>bash demo/local-playground.sh mcp</code></pre>
+<p>Use <code>zenvoy_status</code> to check the wallet’s sync and pause status. Use <code>pay_and_fetch</code> to request a page. The adapter cannot change the rules or pay an arbitrary address.</p>
+<h2>Python and TypeScript SDKs</h2>
+<p>Both SDKs use the <a href="{{docsUrl}}402/api/">local agent API</a>. This Python call can pay if the seller asks for payment and your rules allow it.</p>
+<div class="code-bar">Python</div>
+<pre><code>from zenvoy402 import Zenvoy
+r = Zenvoy().pay_and_fetch("https://api.example.com/premium/report")</code></pre>
+<h2>Preview a price</h2>
+<p>With <code>dry_run</code> set to true, the seller gets the request and the daemon checks the price without paying. The SDKs and adapter remember which features the daemon offers. Restart long-running clients whenever you replace the daemon.</p>
+<p>If you lose a reply after sending a request, ask the owner to check for a payment before trying again.</p>

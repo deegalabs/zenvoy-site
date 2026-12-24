@@ -1,0 +1,27 @@
+<p class="lead">Use the error reply to decide whether to retry, change the request or ask the owner to check a payment.</p>
+<p>Read <code>code</code> and <code>message</code>. Retry only if <code>retryable</code> is true. If <code>owner_action</code> is true, involve the owner. Treat unknown codes as a reason to stop and ask.</p>
+<p class="note">A missing <code>txid</code> does not rule out payment. If the reply was lost after sending, stop. A retry could pay twice.</p>
+<h2>A payment may have gone through</h2>
+<dl>
+  <dt><code>payment_failed</code></dt><dd>The wallet could not make or confirm a payment, or send its proof. Check the flags even when there is no ID.</dd>
+  <dt><code>not_accepted</code></dt><dd>Paid, but no page. If the seller rejected the proof for good, the owner should check the ID with the seller.</dd>
+  <dt><code>fetch_failed</code></dt><dd>The seller was unreachable or the request timed out. Look for a payment ID.</dd>
+  <dt><code>response_too_large</code></dt><dd>The reply exceeded the size limit. Ask the owner to review the limit.</dd>
+  <dt><code>unavailable</code></dt><dd>The daemon was unavailable, or the SDK lost a reply. Only the lost reply leaves payment uncertain.</dd>
+</dl>
+<p>With a pending payment, an allowed retry reuses it for the same method, URL, payee and body bytes until expiry. The window is <code>maxTimeoutSeconds</code> plus <code>--max-wait</code> from payment, including downtime. After that a retry can pay again.</p>
+<h2>No payment on this call</h2>
+<dl>
+  <dt><code>invalid_request</code></dt><dd>Check the JSON, HTTPS URL and parameters. The SDK also refuses an unsupported preview.</dd>
+  <dt><code>unsupported_challenge</code></dt><dd>The 402 reply lacks a readable <code>PAYMENT-REQUIRED</code> header.</dd>
+  <dt><code>no_compatible_option</code></dt><dd>No Zcash <code>exact</code> option fits this network.</dd>
+  <dt><code>merchant_not_allowed</code></dt><dd>The owner has not allowed this domain, path or method.</dd>
+  <dt><code>payee_mismatch</code></dt><dd>The seller asked for a different payment address.</dd>
+  <dt><code>price_not_allowed</code></dt><dd>The price is zero or exceeds a cap.</dd>
+  <dt><code>paused</code></dt><dd>The owner must resume spending.</dd>
+  <dt><code>policy_expired</code></dt><dd>The owner must update and accept the rules.</dd>
+  <dt><code>rate_limited</code></dt><dd>Too many payments in the last minute.</dd>
+  <dt><code>budget_exhausted</code></dt><dd>The price and fee ceiling would exceed a rolling 24-hour budget.</dd>
+  <dt><code>busy</code></dt><dd>Too many open connections. Wait briefly.</dd>
+  <dt><code>too_many_requests</code></dt><dd>Requests arrived too quickly. Slow down and reconnect.</dd>
+</dl>

@@ -1,0 +1,17 @@
+<p class="lead">Set up the Linux isolation demo and check what a hijacked agent can do under its own account.</p>
+<h2>Required conditions</h2>
+<ul>
+  <li>Use native Linux on a machine or virtual machine. WSL, macOS, Windows and Docker Compose are outside the isolation claim.</li>
+  <li>Give the agent its own account, separate from the daemon and your login. Use a login the agent cannot read or change for owner tasks.</li>
+  <li>Give the agent no path to root. That includes sudo, doas and control of Docker or another container runtime. Block access to daemon logs.</li>
+  <li>Install the daemon, service unit and scripts from a source tree and build output that only root can write. Check the parent directories too.</li>
+</ul>
+<h2>Run the isolation demo</h2>
+<p>Stop the playground to free port 443. As root, build from a root-owned copy of the source into <code>/root/zenvoy-target</code>. From that same copy, run the scripts with a test wallet only.</p>
+<div class="code-bar">Root terminal</div>
+<pre><code>SRC_TARGET=/root/zenvoy-target/release bash demo/setup-isolation.sh
+umask 077; read -rs -p 'passphrase: ' P; printf '%s\n' "$P" &gt; /root/zenvoy-demo-pass; unset P   # not in shell history, root-only file
+PASSFILE=/root/zenvoy-demo-pass bash demo/run-demo.sh</code></pre>
+<p>Verify every <code>NOT CHECKED</code> condition yourself. A <code>PASS</code> covers one attack attempt. The scripts cannot verify the whole installation.</p>
+<h2>What the boundary covers</h2>
+<p>With these conditions met, the agent cannot read the spending key, raise limits, reset the spending record or redirect payments. It can still spend the full allowance.</p>
