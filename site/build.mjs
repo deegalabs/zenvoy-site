@@ -1,7 +1,8 @@
+import { targetStyles } from './world.mjs'
 import { sale, visibility } from './sale.mjs'
 import { account } from './agent.mjs'
 import { purchase } from './purchase.mjs'
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 const here = import.meta.dirname
@@ -40,17 +41,23 @@ export function build(settings = config) {
     ['Settlement contract', '0x4E4fB71156Fbe863531fc77B44da4071dC87a283'],
     ['Mock dollar token', '0xDD1e1664dC44E4B09F085fF0932fa17836b18cF5']
   ]
+  const networkStage = escape(settings.networkStage)
   const receipt = template('receipt.svg')
+  const splitHeading = settings.networkStage.length > 8
   const fields = {
     family, agent, shop, homeUrl: routes.home, agentUrl: routes.agent, shopUrl: routes.shop, docsUrl: routes.docs,
     mark: template('mark.svg'), objects: template('objects.svg'), device: template('device.svg'), receipt,
-    invoice: render('invoice.svg', {receipt}), transport: template('transport.html'),
+    invoice: render('invoice.svg', {
+      receipt, networkStage, titleY: splitHeading ? -114 : -96, stageY: splitHeading ? -89 : -96
+    }),
+    transport: template('transport.html'),
     checkout: checkoutUrl ? `<a class="button" href="${escape(checkoutUrl)}">See the demo checkout</a>` : '',
     robots: settings.noindex === false ? '' : '<meta name="robots" content="noindex">',
     agentAudience: 'For agent owners',
     shopAudience: 'For shops',
-    testnet: 'Testnet only.',
-    audienceTitle: 'Who it is for',
+    networkStage,
+    testnet: networkStage + (networkStage === 'Testnet' ? ' only.' : '.'),
+    payoutNetwork: escape(settings.payoutNetwork),
     sellers: `So far, ${agent} has paid only test sellers run by the project.`,
     deployed: `The ${contracts.map(([name]) => name.toLowerCase()).join(' and the ')} are on BSC testnet.`,
     memo: 'a short note sent with the payment',
@@ -81,6 +88,7 @@ export function build(settings = config) {
   ]
   rmSync(dist, { recursive: true, force: true })
   cpSync(join(here, 'assets'), join(dist, 'assets'), { recursive: true })
+  appendFileSync(join(dist, 'assets/style.css'), targetStyles())
   for (const [id, path, name, subject] of pages) {
     const content = render(id + '.html', fields)
     const sections = [...content.matchAll(/<section id="(\w+)">\s*<h2>([^<]+)<\/h2>/g)]
@@ -89,7 +97,7 @@ export function build(settings = config) {
       sections.map(([, anchor, title]) => link('#'+anchor, title)).join('') + '</nav>' : ''
     const nav = Object.entries({ agent, shop, docs: 'Docs' })
       .filter(([key]) => id !== key).map(([key, label]) => link(routes[key], label)).join('')
-    const status = id === 'home' ? fields.warning : fields.testnet + ' ' + fields.warning
+    const status = fields.testnet + ' ' + fields.warning
     const html = render('layout.html', {
       ...fields, content, nav, name, subject,
       sectionNav: tool

@@ -12,7 +12,7 @@ import { build, config, dist, names } from './build.mjs'
 const files = () => readdirSync(dist, { recursive: true })
   .filter(path => statSync(join(dist, path)).isFile())
 const read = path => readFileSync(join(dist, path), 'utf8')
-const banned = /quantum|trustless|anonymous|untraceable|unhackable|production-ready|without showing who they are|—/i
+const banned = /quantum|trustless|anonymous|untraceable|January|unhackable|production-ready|without showing who they are|—/i
 const explorer = /^https:\/\/testnet\.bscscan\.com\/address\/0x[\da-f]{40}$/i
 const robotTag = '<meta name="robots" content="noindex">'
 const explorers = new Set()
@@ -33,24 +33,7 @@ function checkNames(html, settings) {
   assert.doesNotMatch(body, new RegExp(family + '\\s*(402|Pay)'), 'Spaced or unstyled name')
 }
 
-const facts = [
-  'Testnet only.',
-  'In the January demo, the DeegaLabs team would hold the test ZEC and pay the shop from its own test dollars.',
-  'The payout to the shop would be public on BNB Chain testnet.',
-  'The two products have not run together end to end.'
-]
-function checkLimits(html) {
-  const words = section => section.replace(/<[^>]*>/g,'').replace(/\s+/g,' ')
-  const limits = html.match(/<section id="limits">[^]*?<\/section>/)?.[0]
-  assert(limits, 'Missing Limits')
-  for (const fact of facts) {
-    assert(words(limits).includes(fact), 'Missing fact: '+fact)
-    assert.equal(words(html).split(fact).length, 2, 'Repeated fact: '+fact)
-  }
-}
-
 build()
-checkLimits(read('index.html'))
 const output = files()
 const pages = output.filter(path => path.endsWith('.html'))
 assert.deepEqual(pages.sort(), ['402/index.html','404.html','docs/index.html','index.html','pay/index.html'])
@@ -88,14 +71,14 @@ for (const page of pages) {
   const footer = html.split('<footer>')[1].split('</footer>')[0]
   const plain = footer.replace(/<[^>]*>/g,'').replace(/\s+/g,' ')
   const resource = {'402/index.html':'Required setup','pay/index.html':'What works today'}[page]
-  if (!resource && page !== 'index.html') assert(plain.includes('Testnet only.'))
+  if (!resource) assert(plain.includes('Testnet only.'))
   for (const text of ['Your agent asks. Your rules decide.', 'Products','Understand',
     ...(resource ? ['Resources',resource] : ['Status','Not audited by a third party. Do not use real funds.']),
     'by DeegaLabs', 'Back to top']) {
     assert(plain.includes(text), page+' footer: '+text)
   }
   assert.doesNotMatch(footer, /mailto:|github|\b20\d\d\b/i)
-  for (const path of ['/402/','/pay/','/#audience', '/pay/#privacy','/402/#isolation','/docs/','#top']) assert(footer.includes(path + '"'))
+  for (const path of ['/402/','/pay/','/#questions', '/pay/#privacy','/402/#isolation','/docs/','#top']) assert(footer.includes(path + '"'))
   assert.doesNotMatch(html, /<(?:base|style|form|iframe|object|embed|audio|video|image)\b|\s(?:on\w+|style|srcset|ping|action|poster|background)\s*=|http-equiv="refresh"|\.dc\.html|{{/i)
 }
 
@@ -134,7 +117,7 @@ for (const path of output.filter(file => /\.(css|html)$/.test(file))) {
 assert.equal(explorers.size, 2)
 assert.equal(read('pay/index.html').includes('See the demo checkout'), config.checkoutUrl !== null)
 console.log(`PASS  ${pages.length} pages, ${links} links, IDs, anchors, headings, local resources, CSP and indexing`)
-for (const [page, stage] of [['index.html', /Pre-alpha[^]*TESTNET DEMO, IN DEVELOPMENT/], ['402/index.html',/Pre-alpha/], ['pay/index.html',/In development/]]) {
+for (const [page, stage] of [['index.html', /Pre-alpha[^]*Testnet demo, in development/], ['402/index.html',/Pre-alpha/], ['pay/index.html',/In development/]]) {
   const html = read(page)
   for (const phrase of [stage,/Testnet only/,/Not audited by a third party/,/Do not use real funds/]) {
     assert.match(html, phrase)
@@ -144,7 +127,7 @@ const agent = read('402/index.html')
 const words = html => html.replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim()
 const section = id => agent.split('id="'+id+'">')[1].split('</section>')[0]
 const flow = section('flow')
-assert.doesNotMatch(agent, /Build from source|Do you sell pages|<button|class="(?:summary|picker)"|github/i)
+assert.doesNotMatch(agent, /Build from source|Do you sell pages|class="(?:summary|picker)"|github/i)
 assert.match(agent, /href="#isolation">See what a hijacked agent can do/)
 const state = 'Pre-alpha. Testnet only. Not audited by a third party. Do not use real funds.'
 assert(words(agent).includes(state))
@@ -156,7 +139,7 @@ for (const fact of ['HTTP 402 means payment is required.', 'price and payment de
   'Shielding hides the amount from public view.', 'a program that runs in the background',
   'No public seller has been tested.']) assert.equal(words(flow).split(fact).length,2,fact)
 
-assert.match(motion,/travel\(floor,'coin',\['pay'\]/)
+
 const isolation = section('isolation')
 const picture = isolation.split('<figure id="accounts">')[1].split('</figure>')[0]
 const setup = words(picture.split('<figcaption id="setup">')[1])
@@ -206,12 +189,14 @@ assert.deepEqual([...invoice.matchAll(/<text\b[^>]*>(.*?)<\/text>/g)].map(m => m
   ['Demo invoice','Testnet','Market page','Example shop','$2.00','0.0412 ZEC'])
 
 const sale = paySection('sale')
-assert.match(sale, /<button class="transport" aria-label="Replay" hidden>/)
+for (const scene of [flow,isolation,sale]) {
+  assert.equal(scene.match(/<button class="transport" aria-label="Pause" hidden>/g)?.length,1)
+}
 const stops = sale.split('<ol class="stops">')[1]?.split('</ol>')[0] ?? ''
 assert.deepEqual([...stops.matchAll(/<h3>(.*?)<\/h3>/g)].map(m => m[1]), ['Issued','Payment seen','Delivered'])
 const payout = sale.split('<div class="payout">')[1]?.split('<div class="sale-notes">')[0] ?? ''
 once(payout,'Then the shop is paid')
-once(payout,'January demo, being built')
+once(payout,'Being built')
 once(payout,'Mock token payout to shop queued')
 for (const fact of [
   'Your shop would reply with an invoice and HTTP 402 (payment required).',
@@ -289,23 +274,34 @@ const home = read('index.html')
 const player = home.match(/<section id="purchase"[^>]*>[^]*?<\/section>/)?.[0]
 assert(player)
 const css = read('assets/style.css')
-assert.doesNotMatch(home, /Illustration|data-(?:prev|next|play)\b|>\s*(?:Previous|Play|Next)\s*<|aria-label="(?:Previous|Play|Next)"/i)
-assert.match(home, /Watch one purchase[^]*I run a shop[^]*I run an agent[^]*id="purchase"[^]*class="products grid"[^]*id="audience"[^]*id="limits"/)
-assert.match(player, /role="switch" aria-checked="false">Technical view/)
-assert.match(player, /role="switch" aria-checked="false">What if the address is wrong\?/)
-assert.match(player, /Stops here\. Nothing leaves the wallet\./)
-assert.match(player, /aria-live="polite"/)
-const beats = ['Ask','Charge','Check','Pay','Deliver']
-assert.deepEqual([...player.matchAll(/<button>(\w+)<\/button>/g)].map(m => m[1]), beats)
-assert.equal(player.match(/<button\b/g).length, 8)
+assert.doesNotMatch(css, /100vw|\.(?:beats|switches|watch|controls|detailed)\b/)
+assert.doesNotMatch(motion, /\b(?:wheel|scroll|scrollY|Replay)\b/)
+assert.doesNotMatch(home, /Watch one purchase|role="switch"|Technical view|id="(?:limits|audience)"/)
+assert.match(home, /I run a shop[^]*I run an agent[^]*id="purchase"[^]*class="products grid"[^]*id="questions"/)
+const questions = home.split('<section id="questions">')[1].split('</section>')[0]
+assert.match(questions, /<h2>Questions<\/h2>/)
+const answers = [...questions.matchAll(/<details>\s*<summary>(.*?)<\/summary>\s*<p>(.*?)<\/p>/g)]
+assert.deepEqual(answers.map(([,q,a]) => [q,words(a)]), [
+  ['Who is it for?', 'People who run agents, and shops that sell reports, data, news or APIs. On a public ledger, anyone can read who paid whom and how much. A shielded Zcash payment keeps that off the public ledger.'],
+  ['Can I use real money?', 'Not yet. Testnet only. Not audited by a third party. Do not use real funds.'],
+  ['Do I need both products?', `No. ${names(config).agent} is for the person who owns the agent. ${shop} is for the shop, and a buyer could pay it from a Zcash wallet without an AI agent. The two products have not run together end to end.`],
+  ['Who can see the payment?', "The public Zcash ledger shows that a transaction happened, its time and its fee. It does not show the amount, the buyer's address or the memo. The shop still sees the request and its IP address."],
+  ['What if the agent is hijacked?', 'With the required setup, it cannot read the spending key, raise your limits, erase the spending record or change a saved address. It can still spend what your limits allow.'],
+  ['How would the shop be paid?', 'In the first demo, the DeegaLabs team would hold the test ZEC and pay the shop in test dollars with no value. That payout would be public on BNB Chain testnet. The automatic payout does not exist yet.']
+])
+assert.match(questions, /\/pay\/#privacy">See who sees what<\/a>[^]*\/402\/#setup">See the required setup<\/a>/)
+assert.doesNotMatch(player, /aria-live|role="status"/)
+assert.match(player, /class="readout" aria-hidden="true"/)
+assert.match(player, /Point at or tap an object to see its technology\./)
+assert.equal(player.match(/<button\b/g).length, 7)
+const beats = ['Ask','Ask','Charge','Charge','Charge','Check','Pay','Pay', ...Array(7).fill('Deliver')]
 const list = player.match(/<ol id="steps"[^>]*>([^]*?)<\/ol>/)?.[1]
 assert(list)
 const rows = [...list.matchAll(/<li ([^>]+)>\s*<b>(\w+)<\/b> <span>([^]*?)<\/span><\/li>/g)]
   .map(([,fields,title,copy],i) => {
     const row = Object.fromEntries([...fields.matchAll(/data-(\w+)="([^"]+)"/g)].map(m => m.slice(1)))
-    assert.equal(+row.step, i + 1)
-    assert.equal(beats[row.scene], title)
-    assert(row.caption && row.tag && copy.trim() && +row.ms > 0)
+    assert.equal(beats[i], title)
+    assert(row.caption && copy.trim() && +row.ms > 0)
     return row
   })
 assert.deepEqual(rows.map(r => r.cargo), [
@@ -315,7 +311,7 @@ assert.deepEqual(rows.map(r => r.cargo), [
 const duration = rows.reduce((total,r) => total + Number(r.ms),0)
 assert(duration >= 12000 && duration <= 16000)
 assert.match(list, /402: pay first[^]*24-hour limit[^]*shielded Zcash \(ZEC\)[^]*invoice address[^]*three Zcash confirmations[^]*mock dollar token/)
-assert.deepEqual(rows.filter(r => r.kind === 'pays').map(r => [r.cargo,r.from,r.to]), [['coin','wallet','network']])
+assert.deepEqual(rows.filter(r => r.cargo === 'coin').map(r => [r.cargo,r.from,r.to]), [['coin','wallet','network']])
 assert.deepEqual(rows.slice(-3).map(r => r.to), ['buyer','checkout','bank'])
 for (const form of ['wide','phone']) {
   const svg = player.split('class="world '+form+'"')[1].split('</svg>')[0]
@@ -338,69 +334,147 @@ for (const form of ['wide','phone']) {
   }
   assert.equal(svg.match(/data-piece="coin"/g)?.length,1)
   for (const tag of ['MCP or SDK','Rust daemon','HTTP 402, x402 v2','Zcash Ironwood, Halo 2 proof',
-    'viewing key, cannot spend','Settlement contract, mock dollar','January demo, being built',
+    'viewing key, cannot spend','Settlement contract, mock dollar',
     "the agent's wallet",'buys for its owner','Pay first','sender and amount stay hidden',
     'confirms the payment for the shop','BNB Chain testnet','test dollars for the shop']) {
     assert(svg.replace(/<\/text><text y="\d+">/g,' ').includes(tag), 'Missing tag '+tag)
   }
 }
-// Require both the playback boundary and independent CSS suppression of every payment cue.
-assert.match(motion,/const check = steps\.findIndex\(row => row\.dataset\.kind === 'checks'\)/)
-assert.match(motion,/toggle\.ariaChecked === 'true' \? check : steps\.length - 1/)
-assert.match(motion,/function play\(i = 0, until = last\(\)\)/)
-assert.match(motion,/if \(i < until\) play\(i\+1,until\)/)
-assert.match(motion,/button\.disabled = index > \+steps\[last\(\)\]\.dataset\.scene/)
-assert.match(motion,/toggle\.addEventListener\('click'[^]*classList.toggle\('wrong'\)[^]*toggle.ariaChecked = String\(wrong\)[^]*play\(\)/)
+assert.match(list, /data-caption="Being built\.[^"]+"[^]*Being built\. After delivery/)
+assert.doesNotMatch(player.split('<p class="readout"')[0],/Being built/)
+const receipt = html => html.match(/<use href="#receipt" transform="scale\(\.68\)[^]*?PAID<\/text><\/g><\/g>/g)
+assert.equal(receipt(player)?.length,2)
+assert.deepEqual(receipt(sale),receipt(player))
 const suppressed = css.match(/\.wrong :is\(([^)]+)\) \{ display: none !important; \}/)?.[1].split(',')
 for (const cue of ['[data-piece=coin]','[data-route=pay] .lit-rail','.still','.paid','[data-piece=token]']) {
   assert(suppressed?.includes(cue), 'Refusal must hide '+cue)
 }
 assert.match(css,/\[data-route=pay\] \.lit-rail \{ stroke: var\(--g\)/)
-console.log(`PASS  ${duration} ms, five beats, two layouts, network endpoint, refusal, both label sets and Limits`)
+console.log(`PASS  ${duration} ms, five beats, two layouts, network endpoint, refusal, both label sets, shared stamp and Questions`)
 
 // Run in a temporary local Firefox profile. The iframe renders the actual
 // generated page and its CSP, fonts and script at each viewport size.
-async function measureHome() {
-  const [frame, fallback] = document.querySelectorAll('iframe')
-  const doc = frame.contentDocument
-  const find = selector => doc.querySelector(selector)
-  const check = (pass, message) => {
-    if (!pass) throw Error(frame.width + 'px ' + message)
-  }
-  await Promise.all([doc.fonts.ready, fallback.contentDocument.fonts.ready])
-  const toggle = find('button.technical')
-  check(toggle.offsetHeight, 'technical switch missing')
-  for (const [width,height] of [[1366,650],[1280,900],[1024,768],[768,1024],[390,844],[320,720]]) {
-    for (const viewport of [frame, fallback]) {
-      viewport.width = width
-      viewport.height = height
-      viewport.getBoundingClientRect()
-    }
-    const staticDoc = fallback.contentDocument
-    check(!staticDoc.querySelector('.ready') && staticDoc.querySelector('.legend').offsetHeight, 'missing fallback labels')
-    check(staticDoc.documentElement.scrollWidth <= width, 'no-script home overflows')
-    const heights = () => ['body','#purchase','.stage','.controls'].map(sel => find(sel).getBoundingClientRect().height)
-    const before = heights()
-    for (const detailed of [false,true]) {
-      check(toggle.ariaChecked === String(detailed), 'switch state')
-      check(doc.documentElement.scrollWidth <= width, 'home overflows')
-      check(heights().every((h,i) => h === before[i]), 'technical switch changed layout height')
-      const svg = find(width < 768 ? '.phone' : '.wide')
-      const bounds = svg.getBoundingClientRect()
-      check(bounds.width > 0, 'drawing missing')
-      const labels = svg.querySelectorAll('.captions ' + (detailed ? '.technical' : '.plain') + ' text')
-      for (const label of labels) {
-        const r = label.getBoundingClientRect()
-        check(r.width && r.left >= bounds.left && r.right <= bounds.right && r.top >= bounds.top && r.bottom <= bounds.bottom, 'clipped label '+label.textContent)
-        if (width === 1280 || width === 390) {
-          check(parseFloat(getComputedStyle(label).fontSize)*label.getScreenCTM().a >= 13, 'small label '+label.textContent)
+async function measureWidths() {
+  for (const frame of document.querySelectorAll('iframe')) {
+    const doc = frame.contentDocument
+    const root = doc.documentElement
+    const initial = [...doc.querySelectorAll('details')].map(item => [item,item.open])
+    await doc.fonts.ready
+    if (getComputedStyle(root).scrollbarWidth !== 'thin' || getComputedStyle(root).scrollbarColor === 'auto')
+      throw Error('missing scrollbar theme')
+    for (const width of [1280,1024,768,390,320]) {
+      frame.width = width
+      frame.height = 640
+      for (const gutter of [0,15]) {
+        root.style.scrollbarWidth = gutter ? 'auto' : 'none'
+        root.style.overflowY = 'scroll'
+        frame.getBoundingClientRect()
+        const context = frame.src+' '+width+'px gutter '+gutter
+        if (root.clientWidth !== width-gutter) throw Error(context+' got '+root.clientWidth)
+        const caption = doc.querySelector('.readout')
+        if (caption) {
+          const lineHeight = parseFloat(getComputedStyle(caption).lineHeight)
+          const initial = caption.textContent
+          for (const row of doc.querySelectorAll('#steps li,.refusal b,.refusal span')) {
+            caption.textContent = row.dataset.caption ?? row.textContent
+            if (caption.getBoundingClientRect().height > lineHeight+1) throw Error(context+' caption wraps '+caption.textContent)
+          }
+          caption.textContent = initial
         }
+        for (const el of doc.querySelectorAll('details')) el.open = true
+        if (root.scrollWidth > root.clientWidth || getComputedStyle(doc.body).overflowX !== 'visible')
+          throw Error(context+' page overflows '+root.scrollWidth)
+        for (const el of doc.querySelectorAll('details')) el.open = false
+        if (root.scrollWidth > root.clientWidth) throw Error(context+' closed page overflows')
       }
-      for (const gold of doc.querySelectorAll('.gold')) {
+    }
+    // Restore initial disclosure state before the product-specific checks.
+    for (const [item,open] of initial) item.open = open
+    root.style.scrollbarWidth = 'none'
+    root.style.overflowY = ''
+  }
+}
+
+async function measureHome() {
+  for (const frame of [...document.querySelectorAll('iframe')].slice(0,2)) {
+    const doc = frame.contentDocument
+    const find = selector => doc.querySelector(selector)
+    const all = selector => [...doc.querySelectorAll(selector)]
+    const script = !frame.hasAttribute('sandbox')
+    const check = (pass, message) => {
+      if (!pass) throw Error(frame.width + 'px ' + message)
+    }
+    const rect = el => el.getBoundingClientRect()
+    const controls = all('button[data-object]')
+    check(controls.length === 6 && controls.every(b => b.hidden !== script),'object controls')
+    check(find('.hint').hidden !== script && find('.transport').hidden !== script,'fallback controls')
+    check(find('#steps').offsetHeight && !find('#steps').closest('[aria-hidden]'),'static steps')
+    check(all('summary').length === 6,'questions')
+    for (const summary of all('summary')) {
+      const item = summary.parentElement
+      check(!item.open && summary.tabIndex === 0 && rect(summary).height >= 44 &&
+        rect(summary).width === rect(item).width && getComputedStyle(summary,'::after').content.includes('+'),'closed question')
+      summary.focus()
+      summary.click()
+      check(doc.activeElement === summary && item.open && rect(item.querySelector('p')).height &&
+        getComputedStyle(summary,'::after').content.includes('−'),'open question')
+      summary.click()
+    }
+    // Original Firefox heights with scripting on and off, before Questions.
+    for (const [width,height,enhanced,plain] of [[1920,1080,2884,3383],[1440,900,2799,3298],[1366,650],[1280,720,2605,3104],
+      [1024,768,2441,2864],[768,1024,2373,2907],[390,844,3516,4666],[320,640,3337,4487]]) {
+      const max = script ? enhanced : plain
+      frame.width = width
+      frame.height = height
+      frame.getBoundingClientRect()
+      doc.defaultView.scrollTo(0,0)
+      const stage = rect(find('.stage'))
+      check(stage.top < height && stage.height > 0,'drawing below fold')
+      if (width >= 1280 && height >= 720) {
+        check(rect(find('.readout')).bottom <= height && (!script || rect(find('.hint')).bottom <= height),'caption below fold')
+      }
+      if (max) check(doc.documentElement.scrollHeight <= max,'longer than original '+doc.documentElement.scrollHeight)
+      const links = all('.headline a')
+      check(links.length === 2 && links.every(a => rect(a).height >= 44 && rect(a).width === rect(links[0]).width),'actions')
+      const svg = find(width < 768 ? '.phone' : '.wide')
+      const bounds = rect(svg)
+      if (!script) {
+        check(!find('.ready') && rect(find('.legend')).height > 1 && rect(svg.querySelector('.still')).width &&
+          rect(svg.querySelector('.paid')).width && !find('button:not([hidden])'),'missing complete fallback')
+      }
+      for (const gold of all('.gold')) {
         const style = getComputedStyle(gold)
         check(style[gold.localName === 'tspan' ? 'fill' : 'color'] === 'rgb(244, 183, 40)', 'incorrect gold')
       }
-      toggle.click()
+      for (const button of controls) {
+        const key = button.dataset.object
+        const label = svg.querySelector('.label-'+key)
+        const node = svg.querySelector('[data-node='+key+']')
+        const center = node.getScreenCTM()
+        const target = rect(button)
+        if (script) check(target.width >= 44 && target.height >= 44 &&
+          Math.abs(target.x+target.width/2-center.e)<1 && Math.abs(target.y+target.height/2-center.f)<1,'target off '+key)
+        for (const mode of ['plain','technical']) {
+          const group = label.querySelector('.'+mode)
+          const texts = [...group.querySelectorAll('text')]
+          const term = texts.map(t => t.textContent).join(' ')
+          check(button.textContent.includes(term) && find('.legend').textContent.includes(term),'inaccessible '+term)
+          if (mode === 'technical') {
+            check(!rect(group).width,'technology visible initially')
+            if (!script) continue
+            label.classList.add('reveal')
+          }
+          for (const text of texts) {
+            const r = rect(text)
+            check(r.width && r.left >= bounds.left && r.right <= bounds.right && r.top >= bounds.top && r.bottom <= bounds.bottom,'clipped '+term)
+            if (width === 1280 || width === 390) check(parseFloat(getComputedStyle(text).fontSize)*text.getScreenCTM().a >= 13,'small '+term)
+          }
+          if (mode === 'technical') {
+            check(rect(find('.stage')).height === stage.height,'reveal shifted drawing '+key)
+            label.classList.remove('reveal')
+          }
+        }
+      }
     }
   }
 }
@@ -600,7 +674,8 @@ async function measurePay() {
         check(bounds.width > 0 && bounds.left >= -1 && bounds.right <= width+1,'drawing overflows')
         const local = []
         for (const label of svg.querySelectorAll('text')) {
-          const size = parseFloat(getComputedStyle(label).fontSize)*label.getScreenCTM().a
+          const {a,b} = label.getScreenCTM()
+          const size = parseFloat(getComputedStyle(label).fontSize)*Math.hypot(a,b)
           const box = rect(label)
           check(size >= 13 && box.width,'missing or small label '+label.textContent)
           check(box.left >= bounds.left && box.right <= bounds.right && box.top >= bounds.top && box.bottom <= bounds.bottom,'clipped '+label.textContent)
@@ -666,30 +741,164 @@ async function measurePay() {
       }
       if (phone && script) details.forEach((row,i) => row.open = i === 0)
     }
-    if (!script) continue
-    const sale = find('#sale')
-    button.focus()
-    check(doc.activeElement === button && getComputedStyle(button).outlineStyle !== 'none','transport focus')
-    if (button.ariaLabel === 'Replay') button.click()
-    check(button.ariaLabel === 'Pause','play')
-    button.click()
-    const animations = sale.getAnimations({subtree:true})
-    const end = Math.max(...animations.map(a => a.effect.getComputedTiming().endTime))
-    check(end > 0 && end < 6000 && animations.every(a => a.playState === 'paused') && button.ariaLabel === 'Resume','pause or duration')
-    button.click()
-    check(button.ariaLabel === 'Pause' && animations.every(a => a.playState === 'running'),'resume')
-    const last = animations.find(a => a.effect.getComputedTiming().endTime === end)
-    const done = new Promise(resolve => last.addEventListener('finish',resolve,{once:true}))
-    animations.forEach(a => a.finish())
-    await done
-    check(button.ariaLabel === 'Replay' && !sale.getAnimations({subtree:true}).length,'did not finish')
-    button.setAttribute('aria-disabled','true')
-    button.click()
-    check(!sale.getAnimations({subtree:true}).length,'disabled replay started')
   }
 }
 
-function checkLayout() {
+async function measureLoops() {
+  const wait = ms => new Promise(resolve => setTimeout(resolve,ms))
+  for (const id of ['purchase','flow','isolation','sale']) {
+    const frame = document.querySelector(id === 'purchase' ? 'iframe' : id === 'sale' ? '.pay-frame' : '.agent-frame')
+    const doc = frame.contentDocument
+    const root = doc.getElementById(id)
+    const button = root.querySelector('.transport')
+    const check = (pass,msg) => { if (!pass) throw Error(id+' '+msg) }
+    frame.width = 1024
+    frame.height = 650
+    frame.scrollIntoView()
+    root.scrollIntoView()
+    const clock = () => root.getAnimations().find(a => a.effect.target === root)
+    const animations = () => root.getAnimations({subtree:true})
+    const duration = () => clock().effect.getTiming().duration
+    async function until(predicate, msg) {
+      for (let i = 0; i < 100; i++) {
+        if (predicate()) return
+        await wait(20)
+      }
+      check(false,msg)
+    }
+    await until(() => clock()?.playState === 'running','no autostart')
+    const finish = async () => {
+      const active = clock()
+      animations().forEach(a => a.finish())
+      await until(() => clock() && clock() !== active,'clock stalled')
+    }
+    const rect = button.getBoundingClientRect()
+    check(rect.width === 44 && rect.height === 44 && button.ariaLabel === 'Pause','pause target')
+    button.focus({focusVisible:true})
+    check(doc.activeElement === button && getComputedStyle(button).outlineStyle !== 'none','transport focus')
+    button.click()
+    check(button.ariaLabel === 'Play' && animations().every(a => a.playState !== 'running') &&
+      getComputedStyle(button.querySelector('.resume')).display !== 'none','pause')
+    button.click()
+    check(button.ariaLabel === 'Pause' && clock().playState === 'running','resume')
+    const tab = window.open('about:blank','_blank')
+    try {
+      await until(() => doc.hidden && clock().playState === 'paused','hidden tab')
+    } finally {
+      tab.close()
+    }
+    await until(() => !doc.hidden && clock().playState === 'running','visible tab')
+    doc.defaultView.scrollTo(0,doc.body.scrollHeight)
+    await until(() => clock().playState === 'paused','offscreen')
+    root.scrollIntoView()
+    await until(() => clock().playState === 'running','return onscreen')
+    if (id === 'purchase') {
+      const objects = [...root.querySelectorAll('[data-object]')]
+      const pointer = (target,type,pointerType='mouse') => target.dispatchEvent(new PointerEvent(type,{pointerType}))
+      const first = objects[0]
+      for (const target of objects) {
+        const key = target.dataset.object
+        const node = root.querySelector('.wide [data-node='+key+']')
+        const label = root.querySelector('.wide .label-'+key)
+        const tech = label.querySelector('.technical')
+        const name = target.textContent
+        const initial = tech.textContent
+        const y = node.querySelector('g').getBoundingClientRect().y
+        pointer(target,'pointerenter')
+        check(tech.textContent !== initial && tech.querySelector('text[x]') && target.textContent === name,'decipher '+key)
+        const line = tech.querySelector('text')
+        const start = line.getStartPositionOfChar(0).x
+        await wait(165)
+        check(tech.textContent.startsWith(initial.slice(0,2)) && tech.textContent !== initial &&
+          line.getStartPositionOfChar(0).x === start,'left-to-right reveal '+key)
+        await wait(305)
+        check(tech.textContent === initial && tech.getBoundingClientRect().width &&
+          node.querySelector('g').getBoundingClientRect().y < y && node.querySelector('.glow').getBoundingClientRect().width,'settle or lift '+key)
+        pointer(target,'pointerleave')
+        check(!tech.getBoundingClientRect().width && label.querySelector('.plain text[x]'),'leave '+key)
+        pointer(target,'pointerenter','touch')
+        target.click()
+        pointer(target,'pointerleave','touch')
+        check(target.ariaPressed === 'true' && tech.getBoundingClientRect().width && clock().playState === 'running','pin '+key)
+      }
+      check(objects.filter(b => b.ariaPressed === 'true').length === 1,'multiple pins')
+      objects.at(-1).click()
+      check(!root.querySelector('[data-node].reveal'),'second tap')
+      first.click()
+      doc.body.click()
+      check(!root.querySelector('[data-node].reveal'),'outside click')
+      first.focus({focusVisible:true})
+      check(root.querySelector('[data-node].reveal'),'focus')
+      first.click()
+      doc.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))
+      check(!root.querySelector('[data-node].reveal'),'Escape')
+      const caption = () => root.querySelector('.readout').textContent
+      const rows = [...root.querySelectorAll('#steps li')]
+      // Seek using the real Web Animations finish event, including the rest.
+      for (let i = 0; i < rows.length && !root.classList.contains('complete'); i++) await finish()
+      check(root.classList.contains('complete') && caption() === 'Page received.' && duration() === 2500,'complete rest')
+      await finish()
+      for (const row of rows) {
+        check(root.classList.contains('wrong') && duration() === +row.dataset.ms &&
+          !animations().some(a => a.effect.target.dataset.piece === 'coin') &&
+          !root.querySelector('.wide .still').getBoundingClientRect().width,'refusal payment')
+        if (row.dataset.cargo === 'checks') break
+        check(caption() === 'What if the address is wrong?','wrong address question')
+        await finish()
+      }
+      await finish()
+      check(caption() === 'Stops here. Nothing leaves the wallet.' && duration() === 2500 &&
+        root.querySelector('.wide .rule:nth-of-type(2) .deny').getBoundingClientRect().width,'refusal stop')
+      await finish()
+      for (const row of rows) {
+        check(!root.classList.contains('wrong') && duration() === +row.dataset.ms && caption() === row.dataset.caption,'normal step '+row.dataset.cargo)
+        if (row.dataset.cargo === 'coin') check(animations().some(a => a.effect.target.dataset.piece === 'coin'),'missing payment')
+        await finish()
+      }
+    } else {
+      if (duration() === 2500) await finish()
+      const length = duration()
+      check(length > 3000 && length < 6000,'scene duration')
+      if (id === 'flow') {
+        check(animations().some(a => a.effect.target.dataset.piece === 'coin'),'no moving coin')
+      }
+      if (id === 'sale') {
+        const paid = root.querySelector('.wide .paid')
+        const receipt = root.querySelector('.wide [data-node=checkout] use[href="#receipt"]')
+        check(getComputedStyle(receipt).getPropertyValue('--g').trim() === '#f4b728','gold receipt')
+        const stamp = animations().find(a => a.effect.target === paid)
+        check(stamp?.effect.getTiming().delay === 2170,'stamp timing')
+        stamp.currentTime = 2000
+        check(getComputedStyle(paid).opacity === '0','early stamp')
+        stamp.finish()
+        check(getComputedStyle(paid).opacity === '1','missing stamp')
+      }
+      await finish()
+      check(duration() === 2500 && animations().length === 1,'rest')
+      await finish()
+      check(duration() === length && animations().length > 1,'restart')
+    }
+  }
+}
+
+async function measureReduced() {
+  for (const frame of document.querySelectorAll('iframe:not([sandbox])')) {
+    const doc = frame.contentDocument
+    if (!doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) throw Error('reduced motion preference')
+    for (const control of doc.querySelectorAll('.transport')) {
+      if (!control.hidden) throw Error('dead control in reduced motion')
+    }
+    const button = doc.querySelector('[data-object]')
+    if (!button) continue
+    const text = doc.querySelector('.phone .technical')
+    const original = text.textContent
+    button.click()
+    if (!text.getBoundingClientRect().width || text.textContent !== original || text.querySelector('text[x]') ||
+      doc.getAnimations().length || !doc.querySelector('.complete')) throw Error('reduced motion reveal')
+  }
+}
+
+function checkLayout(reduced) {
   const cache = join(homedir(), '.cache/ms-playwright')
   const firefox = process.env.FIREFOX_BIN || (existsSync(cache) && readdirSync(cache)
     .filter(dir => /^firefox-\d+$/.test(dir)).map(dir => join(cache,dir,'firefox/firefox')).find(existsSync)) || 'firefox'
@@ -699,7 +908,14 @@ function checkLayout() {
     mkdirSync(profile)
     writeFileSync(join(profile,'user.js'), [
       'user_pref("browser.dom.window.dump.enabled", true);',
-      'user_pref("ui.prefersReducedMotion", 0);',
+      `user_pref("ui.prefersReducedMotion", ${Number(reduced)});`,
+      'user_pref("dom.disable_open_during_load", false);',
+      'user_pref("browser.link.open_newwindow", 3);',
+      'user_pref("browser.tabs.loadDivertedInBackground", false);',
+      'user_pref("widget.non-native-theme.scrollbar.size.override", 15);',
+      'user_pref("widget.non-native-theme.scrollbar.style", 4);',
+      'user_pref("widget.gtk.overlay-scrollbars.enabled", false);',
+      'user_pref("ui.useOverlayScrollbars", 0);',
       'user_pref("dom.allow_scripts_to_close_windows", true);',
       'user_pref("browser.startup.homepage_override.mstone", "ignore");',
       'user_pref("datareporting.policy.dataSubmissionEnabled", false);'
@@ -710,16 +926,22 @@ function checkLayout() {
       <iframe sandbox="allow-same-origin" src="index.html"></iframe>
       <iframe class="agent-frame" src="402/index.html"></iframe>
       <iframe class="agent-frame" sandbox="allow-same-origin" src="402/index.html"></iframe>
-      <iframe class="pay-frame" scrolling="no" src="pay/index.html"></iframe>
-      <iframe class="pay-frame" scrolling="no" sandbox="allow-same-origin" src="pay/index.html"></iframe>
+      <iframe class="pay-frame" src="pay/index.html"></iframe>
+      <iframe class="pay-frame" sandbox="allow-same-origin" src="pay/index.html"></iframe>
+      <iframe src="docs/index.html"></iframe>
+      <iframe src="404.html"></iframe>
       <script>${checkRails}
-      onload = () => (${measureHome})().then(${measureAgent}).then(${measurePay}).then(() => dump('LAYOUT OK\\n'),
+      ${measureWidths}
+      ${measureLoops}
+      ${measureReduced}
+      const normal = () => measureWidths().then(${measureHome}).then(${measureAgent}).then(${measurePay}).then(measureLoops)
+      onload = () => (${reduced ? 'measureReduced' : 'normal'})().then(() => dump('LAYOUT OK\\n'),
         e => dump('LAYOUT FAIL ' + e.message + '\\n')).finally(() => window.close())</script>`)
     const log = join(temp, 'browser.log')
     const fd = openSync(log, 'w')
     try {
       const result = spawnSync(firefox,['-headless','-no-remote','-profile',profile,pathToFileURL(file).href],
-        { stdio:['ignore',fd,fd], timeout:20000 })
+        { stdio:['ignore',fd,fd], timeout:40000 })
       if (result.error) throw result.error
     } finally {
       closeSync(fd)
@@ -730,12 +952,13 @@ function checkLayout() {
     rmSync(temp, { recursive:true, force:true })
   }
 }
-checkLayout()
+checkLayout(true)
+checkLayout(false)
 console.log('PASS  Firefox /pay rails, text, targets, visibility, controls and overflow with and without script at 1280, 1024, 768, 390 and 320')
 console.log('PASS  Firefox /402 routes, wall, text, targets and overflow with and without script at 1280, 1024, 768, 390 and 320')
-console.log('PASS  Firefox home widths, label sizes, gold and Technical view height at 1366, 1280, 1024, 768, 390 and 320')
+console.log('PASS  Firefox all pages with 0 and 15 px scrollbars, home fit, labels, Questions, reduced motion, all loops and refusal')
 
-const renamed = { ...config, family: 'Linden', noindex: false, checkoutUrl:'https://example.invalid/checkout' }
+const renamed = { ...config, family: 'Linden', networkStage:'Testnet and mainnet', payoutNetwork:'Other chain', noindex: false, checkoutUrl:'https://example.invalid/checkout' }
 const nextNames = names(renamed)
 try {
   build(renamed)
@@ -758,6 +981,14 @@ try {
     for (const name of Object.values(nextNames)) assert(footer.includes(name))
   }
   const renamedHome = read('index.html')
+  for (const page of pages) {
+    const text = read(page)
+    assert(text.includes(renamed.networkStage+'.'))
+    assert.doesNotMatch(text, /Testnet only|BNB Chain testnet/)
+  }
+  assert.equal(renamedHome.split(renamed.payoutNetwork).length-1,5)
+  assert.equal(renamedHome.split(renamed.networkStage).length-1,3)
+  assert.equal(read('pay/index.html').split(renamed.networkStage).length-1,3)
   for (const name of [nextNames.agent,nextNames.shop]) {
     const scene = renamedHome.replace(/<\/?tspan[^>]*>/g,'')
     assert.equal(scene.split('class="object-name">'+name+'</text>').length,3)

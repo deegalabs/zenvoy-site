@@ -2,7 +2,7 @@ import { group, icon, models, track } from './world.mjs'
 
 // The invoice and page take separate paths back from the shop.
 // Resting pieces sit on the middle segment of the very same paths.
-function drawing(width, height, nodes, routes, captions, description, details = '') {
+function drawing(width, height, nodes, routes, captions, description, {paid = false, details = ''}) {
   const tracks = [], pieces = []
   for (const [id, from, to, bends, piece, shape] of routes) {
     tracks.push(track(nodes,id,from,to,bends ?? []))
@@ -14,7 +14,7 @@ function drawing(width, height, nodes, routes, captions, description, details = 
   const labels = captions.map(([x,y,title,cls = '']) =>
     `<text x="${x}" y="${y}" class="${cls}">${title}</text>`).join('')
   return `<svg class="world ${width === 390 ? 'phone' : 'wide'}" viewBox="0 0 ${width} ${height}" fill="none" role="img" aria-label="${description}">
-    <g class="tracks">${tracks.join('')}</g>${models(nodes)}
+    <g class="tracks">${tracks.join('')}</g>${models(nodes, {paid})}
     ${pieces.join('')}${details}<g class="captions">${labels}</g></svg>`
 }
 
@@ -40,7 +40,7 @@ function scene(shop, phone) {
     [177,316,'Buyer pays ZEC,','handoff'],[177,352,'DeegaLabs holds it','handoff']
   ]
   return drawing(...(phone ? [390,400] : [1120,396]),nodes,routes,labels,
-    'The buyer would send ZEC on the Zcash network. DeegaLabs would hold it.')
+    'The buyer would send ZEC on the Zcash network. DeegaLabs would hold it.', {paid:true})
 }
 
 // Each mark carries its own time on the player clock.
@@ -69,8 +69,8 @@ function payout(phone) {
   return drawing(phone ? 390 : 1120,phone ? 202 : 216,nodes,
     [['settle','checkout','bank']],labels,
     `After ${confirmations.length} Zcash confirmations, DeegaLabs would pay 2.00 tUSDT to the shop’s account on BSC testnet. Demo token, no value.`,
-    marks + group([tokenX,y],token,'data-rest="token"') +
-    `<g data-piece="token">${token}</g>`)
+    {details: marks + group([tokenX,y],token,'data-rest="token"') +
+    `<g data-piece="token">${token}</g>`})
 }
 
 export function sale(shop) {

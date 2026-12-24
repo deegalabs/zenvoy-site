@@ -1,5 +1,7 @@
 {
   "family": "Zenvoy",
+  "networkStage": "Testnet",
+  "payoutNetwork": "BNB Chain testnet",
   "baseUrl": "",
   "checkoutUrl": null,
   "noindex": true

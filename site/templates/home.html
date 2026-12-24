@@ -2,26 +2,22 @@
   <h1>Shielded Zcash payments</h1>
   <p>Watch an agent buy a page from a shop under rules you set.</p>
   <div class="actions">
-    <a class="watch" href="#purchase">Watch one purchase</a>
     <a href="{{shopUrl}}">I run a shop</a>
     <a href="{{agentUrl}}">I run an agent</a>
   </div>
 </div>
 <section id="purchase" aria-label="Page purchase" tabindex="-1">
   {{objects}}
-  <div class="stage">{{world}}</div>
-  <div class="controls" hidden>
+  <div class="stage">
+    {{world}}
+    {{targets}}
     {{transport}}
-    <p class="readout" aria-live="polite" aria-atomic="true"><strong></strong> <span></span></p>
-    <div class="beats" role="group" aria-label="Replay a beat">{{buttons}}</div>
-    <div class="switches">
-      <button class="alternative" role="switch" aria-checked="false">What if the address is wrong?</button>
-      <button class="technical" role="switch" aria-checked="false">Technical view</button>
-    </div>
   </div>
-  <p class="stop" hidden>{{stop}}</p>
+  <p class="readout" aria-hidden="true">Page received.</p>
+  <p class="hint" hidden>Point at or tap an object to see its technology.</p>
   <dl class="legend">{{legend}}</dl>
   <ol id="steps" aria-label="Purchase steps">{{rows}}</ol>
+  <p class="refusal"><b>What if the address is wrong?</b> <span>Stops here. Nothing leaves the wallet.</span></p>
 </section>
 <div class="products grid">
   <a href="{{agentUrl}}">
@@ -37,23 +33,36 @@
     <p class="kicker">{{shopAudience}}</p>
     <h2>{{shop}}</h2>
     <p>Accept shielded Zcash at your shop. The payment itself stays off the public ledger.</p>
-    <span class="status">TESTNET DEMO, IN DEVELOPMENT</span>
+    <span class="status">{{networkStage}} demo, in development</span>
     <span class="cue">See {{shop}}</span>
   </a>
 </div>
-<section id="audience">
-  <h2>{{audienceTitle}}</h2>
-  <div>
-    <p>Sellers of reports, data, news and APIs, and people who run agents.</p>
-    <p>On a public ledger, anyone can read who paid whom and how much.</p>
-  </div>
-</section>
-<section id="limits">
-  <h2>Limits</h2>
-  <ul>
-    <li>{{testnet}}</li>
-    <li>In the January demo, the DeegaLabs team would hold the test ZEC and pay the shop from its own test dollars.</li>
-    <li>The payout to the shop would be public on BNB Chain testnet.</li>
-    <li>{{together}}</li>
-  </ul>
+<section id="questions">
+  <h2>Questions</h2>
+  <details>
+    <summary>Who is it for?</summary>
+    <p>People who run agents, and shops that sell reports, data, news or APIs. On a public ledger, anyone can read who paid whom and how much. A shielded Zcash payment keeps that off the public ledger.</p>
+  </details>
+  <details>
+    <summary>Can I use real money?</summary>
+    <p>Not yet. {{testnet}} {{warning}}</p>
+  </details>
+  <details>
+    <summary>Do I need both products?</summary>
+    <p>No. {{agent}} is for the person who owns the agent. {{shop}} is for the shop, and a buyer could pay it from a Zcash wallet without an AI agent. {{together}}</p>
+  </details>
+  <details>
+    <summary>Who can see the payment?</summary>
+    <p>The public Zcash ledger shows that a transaction happened, its time and its fee. It does not show the amount, the buyer's address or the memo. The shop still sees the request and its IP address.</p>
+    <a href="{{shopUrl}}#privacy">See who sees what</a>
+  </details>
+  <details>
+    <summary>What if the agent is hijacked?</summary>
+    <p>With the required setup, it cannot read the spending key, raise your limits, erase the spending record or change a saved address. It can still spend what your limits allow.</p>
+    <a href="{{agentUrl}}#setup">See the required setup</a>
+  </details>
+  <details>
+    <summary>How would the shop be paid?</summary>
+    <p>In the first demo, the DeegaLabs team would hold the test ZEC and pay the shop in test dollars with no value. That payout would be public on {{payoutNetwork}}. The automatic payout does not exist yet.</p>
+  </details>
 </section>
