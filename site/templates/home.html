@@ -20,14 +20,17 @@
   <p class="refusal"><b>What if the address is wrong?</b> <span>Stops here. Nothing leaves the wallet.</span></p>
 </section>
 <div class="products grid">
-  <a href="{{agentUrl}}">
-    <div class="art">{{device}}</div>
-    <p class="kicker">{{agentAudience}}</p>
-    <h2>{{agent}}</h2>
-    <p>Your agent’s wallet checks your rules before paying for a page.</p>
-    <span class="status">{{early}} · No public release</span>
-    <span class="cue">See {{agent}}</span>
-  </a>
+  <div>
+    <a href="{{agentUrl}}">
+      <div class="art">{{device}}</div>
+      <p class="kicker">{{agentAudience}}</p>
+      <h2>{{agent}}</h2>
+      <p>Your agent’s wallet checks your rules before paying for a page.</p>
+      <span class="status">{{early}} · No public release</span>
+      <span class="cue">See {{agent}}</span>
+    </a>
+    {{desktopLink}}
+  </div>
   <a href="{{shopUrl}}">
     <div class="art">{{receipt}}</div>
     <p class="kicker">{{shopAudience}}</p>

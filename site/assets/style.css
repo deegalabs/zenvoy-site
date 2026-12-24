@@ -284,6 +284,17 @@ body:has(#purchase) header { border: none; padding: .875rem 0; }
 /* Product close-ups */
 .products { margin: clamp(1.25rem,3vw,3rem) 0 var(--space); text-align: center; }
 .products a { flex-direction: column; font-weight: 400; padding: 0 .75rem 1rem; border-radius: 18px; }
+.products > div { display: grid; }
+.products > div:has(.desktop-link) > a:first-child { padding-bottom: 0; }
+.products .desktop-link {
+  justify-self: center; justify-content: center; padding: 0;
+  font-size: .9375rem; color: #c4d5ed; text-decoration: underline;
+}
+@media (width >= 44rem) {
+  .products:has(.desktop-link) { row-gap: 0; margin-bottom: max(1rem, var(--space) - 1.75rem); }
+  .products > div:has(.desktop-link) { grid-row: span 2; grid-template-rows: subgrid; }
+  .products > div:has(.desktop-link) + a { padding-bottom: 0; }
+}
 .art { display: grid; place-items: center; width: min(100%,23rem); aspect-ratio: 1.24; }
 .art::before { inset: 0 -6%; }
 .art::after { content: ""; position: absolute; z-index: -1; width: 90%; height: 48%; bottom: 0; background: radial-gradient(ellipse,#03060a 12%,transparent 68%); }
@@ -414,6 +425,44 @@ body:has(.product-hero) main > section > h2 { font-size: clamp(1.875rem,3.4vw,3.
 .sellers { display: flex; align-items: baseline; gap: .25rem 2rem; border-top: 1px solid var(--line); padding-top: 1rem; }
 .sellers a { flex: none; }
 .sellers p { color: var(--muted); }
+
+/* Desktop preview */
+#desktop h2 { display: inline-block; margin-right: 1rem; }
+#desktop .status { display: inline-block; margin-top: .5rem; color: #acd6ff; }
+.desktop-copy { display: grid; grid-template-columns: 1.2fr 1fr; gap: 4%; align-items: center; }
+.desktop-copy p { margin: 0; }
+#desktop picture {
+  display: block; overflow: hidden; border: 1px solid var(--metal); border-radius: 1rem;
+  background: var(--raised); box-shadow: 0 12px 28px #03060a55;
+}
+#desktop picture::before {
+  content: ""; display: block; width: .5rem; height: .5rem; margin: .75rem 1rem;
+  border-radius: 50%; background: var(--edge); box-shadow: 1rem 0 var(--edge), 2rem 0 var(--edge);
+}
+#desktop img { display: block; width: 100%; height: auto; border-top: 1px solid var(--line); }
+.downloads {
+  display: grid; grid-template-columns: repeat(3,1fr); gap: var(--gap);
+  list-style: none; padding: 0;
+}
+.downloads li { display: flex; gap: .625rem; align-items: center; min-height: 44px; }
+.downloads svg {
+  flex: none; width: 1.625rem; fill: none; stroke: currentColor;
+  stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round;
+}
+.downloads span { font-size: .9375rem; color: var(--muted); }
+@media (48rem <= width < 62rem) {
+  .downloads li { display: grid; grid-template-columns: auto 1fr; row-gap: 0; }
+  .downloads svg { grid-row: span 2; }
+  .downloads a { font-size: .875rem; }
+}
+@media (width < 48rem) {
+  .desktop-copy, .downloads { grid-template-columns: 1fr; gap: .5rem; }
+  .desktop-copy .lead { font-size: 1rem; }
+  #desktop picture { max-width: 26.25rem; margin-inline: auto; }
+  .downloads { gap: 0; }
+  .downloads li + li { border-top: 1px solid var(--line); }
+  .downloads span { margin-left: auto; }
+}
 
 /* The wall, rail ends and gate share one grid line. */
 #accounts {

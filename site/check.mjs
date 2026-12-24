@@ -16,6 +16,8 @@ const banned = /quantum|trustless|anonymous|untraceable|January|unhackable|produ
 const explorer = /^https:\/\/testnet\.bscscan\.com\/address\/0x[\da-f]{40}$/i
 const robotTag = '<meta name="robots" content="noindex">'
 const explorers = new Set()
+const escapedUrl = url => url.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const downloadUrls = Object.values(config.desktopDownloads).filter(Boolean).map(escapedUrl)
 let links = 0
 
 function checkNames(html, settings) {
@@ -79,11 +81,15 @@ for (const page of pages) {
   }
   assert.doesNotMatch(footer, /mailto:|github|\b20\d\d\b/i)
   for (const path of ['/402/','/pay/','/#questions', '/pay/#privacy','/402/#isolation','/docs/','#top']) assert(footer.includes(path + '"'))
-  assert.doesNotMatch(html, /<(?:base|style|form|iframe|object|embed|audio|video|image)\b|\s(?:on\w+|style|srcset|ping|action|poster|background)\s*=|http-equiv="refresh"|\.dc\.html|{{/i)
+  assert.doesNotMatch(html, /<(?:base|style|form|iframe|object|embed|audio|video|image)\b|\s(?:on\w+|style|ping|action|poster|background)\s*=|http-equiv="refresh"|\.dc\.html|{{/i)
+  // A single local candidate for the phone preview is the only allowed srcset.
+  const candidates = [...html.matchAll(/\ssrcset\s*=\s*("[^"]*")?/gi)].map(m => m[1])
+  assert.deepEqual(candidates, page === '402/index.html' && config.features.desktop
+    ? ['"../assets/desktop-narrow.webp"'] : [])
 }
 
-// Only navigations to the two explorers and an explicitly configured checkout
-// may leave the site. Nothing in this test opens a connection.
+// Only the two explorers, checkout and configured downloads may leave the site.
+// Nothing in this test opens a connection.
 function local(from, url) {
   assert(url && url !== '#' && !/^(?:[\w+.-]+:|\/\/)|[\\\s]/.test(url), from+' '+url)
   const [path, fragment] = url.split('#')
@@ -97,7 +103,7 @@ for (const path of output.filter(file => /\.(css|html)$/.test(file))) {
   assert.doesNotMatch(source, banned)
   assert.doesNotMatch(source, /@import|image-set\(|\.dc\.html/i)
   for (const [, url] of source.matchAll(/url\(\s*['"]?([^'")\s]+)['"]?\s*\)/gi)) local(path, url)
-  for (const [, tag, attr, url] of source.matchAll(/<(\w+)\b[^>]*?\s(href|src)=["']([^"']*)["']/gi)) {
+  for (const [, tag, attr, , url] of source.matchAll(/<(\w+)\b[^>]*?\s(href|src|srcset)=(["'])(.*?)\3/gi)) {
     if (tag === 'a' && attr === 'href') {
       links++
       if (path === 'pay/index.html' && explorer.test(url)) {
@@ -106,6 +112,7 @@ for (const path of output.filter(file => /\.(css|html)$/.test(file))) {
         continue
       }
       if (path === 'pay/index.html' && url === config.checkoutUrl) continue
+      if (path === '402/index.html' && config.features.desktop && config.features.desktopDownload && downloadUrls.includes(url)) continue
       if (config.baseUrl && url.startsWith(config.baseUrl+'/')) {
         local(path, url.slice(config.baseUrl.length))
         continue
@@ -171,12 +178,84 @@ for (const fact of ['20 of 20','one run of the isolation demo script on one clou
   '25.9 s','Median of 20 local runs on a Ryzen 7 5700X3D','2026-11-20']) assert(words(section('evidence')).includes(fact),fact)
 assert.match(words(section('limits')), /The seller sees the request.[^]*You can pause new payments. You cannot recall a payment once the daemon sends it./)
 console.log('PASS  Three purchase scenes, five attempts, required setup, evidence and limits')
-const pay = read('pay/index.html')
-const shop = names(config).shop
-const paySection = id => pay.split('<section id="'+id+'">')[1]?.split('</section>')[0] ?? ''
+
 function once(html, fact) {
   assert.equal(words(html).split(fact).length, 2, 'Missing or repeated: '+fact)
 }
+
+function checkDesktop(settings) {
+  const home = read('index.html')
+  const agent = read('402/index.html')
+  if (!settings.features.desktop) {
+    assert.doesNotMatch(home + agent, /Desktop app|#desktop|id="desktop"|desktop-(?:wide|narrow)|Not available yet|Download for/i)
+    return
+  }
+  const base = escapedUrl(settings.baseUrl.replace(/\/$/, ''))
+  const cards = home.split('class="products grid">')[1].split('<section id="questions">')[0]
+  const agentCard = cards.split('href="'+base+'/pay/"')[0]
+  once(home, 'Desktop app in preview')
+  assert(agentCard.includes('href="'+base+'/402/#desktop">Desktop app in preview</a>'))
+  assert.doesNotMatch(cards, /<a\b[^>]*>(?:(?!<\/a>)[^])*<a\b/, 'Nested card links')
+  const afterFlow = agent.split('<section id="flow">')[1].split('</section>')[1]
+  assert.match(afterFlow, /^\s*<section id="desktop">\s*<h2>Desktop app<\/h2>/)
+  assert.equal(agent.match(/href="#desktop">Desktop app<\/a>/g)?.length, 2, 'Both section menus')
+  const preview = agent.split('<section id="desktop">')[1].split('</section>')[0]
+  once(preview, 'Preview, sample data')
+  once(preview, 'A window for the owner of the agent: see payments and refusals, read the spending rules and pause new payments.')
+  once(preview, 'The app is a preview with sample data. It does not connect to '+names(settings).agent+' yet, and the installable version has not been built.')
+  assert.match(preview, /<source [^>]*srcset="\.\.\/assets\/desktop-narrow\.webp" width="840" height="1520"/)
+  assert.match(preview, /<img src="\.\.\/assets\/desktop-wide\.webp" width="2560" height="1600" loading="lazy"\s+alt="[^"]*preview with sample data/i)
+  assert.doesNotMatch(preview, /<button\b|role="button"/)
+  if (!settings.features.desktopDownload) {
+    assert.doesNotMatch(preview, /downloads|Not available yet|Download for|<a\b|Linux|Windows|macOS/)
+    return
+  }
+  const items = [...preview.matchAll(/<li>([^]*?)<\/li>/g)].map(m => m[1])
+  assert.equal(items.length, 3)
+  for (const [i, name] of ['Linux','Windows','macOS'].entries()) {
+    const url = settings.desktopDownloads[name.toLowerCase()]
+    const item = items[i]
+    assert.match(item, /<svg aria-hidden="true"/)
+    if (url === null) {
+      assert.doesNotMatch(item, /<a\b|href=|tabindex=/i, name+' must have no download control')
+      assert.equal(words(item), name+' Not available yet')
+    } else {
+      assert.equal(words(item), 'Download for '+name)
+      assert(item.includes('href="'+escapedUrl(url)+'">Download for '+name+'</a>'))
+    }
+  }
+  assert.equal([...preview.matchAll(/<a\b/g)].length, Object.values(settings.desktopDownloads).filter(Boolean).length)
+}
+
+const unavailable = { linux:null, windows:null, macos:null }
+const available = {
+  linux:'https://example.invalid/linux?a=1&b=2',
+  windows:'https://example.invalid/windows',
+  macos:'https://example.invalid/macos'
+}
+try {
+  checkDesktop(config)
+  for (const [desktop, desktopDownload, desktopDownloads] of [
+    [false,false,unavailable], [false,true,available], [true,false,available],
+    [true,true,unavailable], [true,true,available], [true,true,{ ...available, windows:null }]
+  ]) {
+    const settings = { ...config, features:{ desktop, desktopDownload }, desktopDownloads }
+    build(settings)
+    checkDesktop(settings)
+  }
+  assert.throws(() => build({ ...config, features:{ ...config.features, typo:true } }), /Unknown feature flag/)
+  assert.throws(() => build({ ...config, features:{ ...config.features, desktop:'false' } }), /boolean/)
+  for (const linux of ['http://example.invalid/app', '#', 'https://', false]) {
+    assert.throws(() => build({ ...config, desktopDownloads:{ ...unavailable, linux } }), /HTTPS/)
+  }
+  console.log('PASS  Desktop flags, section menus, home link, preview, null and HTTPS downloads, no dead controls, invalid settings refused')
+} finally {
+  build()
+}
+
+const pay = read('pay/index.html')
+const shop = names(config).shop
+const paySection = id => pay.split('<section id="'+id+'">')[1]?.split('</section>')[0] ?? ''
 assert.doesNotMatch(pay, /the agent would pay|How the shop would be paid|Do your buyers use agents/i)
 assert.match(read('docs/index.html'), /mock dollar token payouts in the hackathon demo/i)
 once(pay, 'Sell pages for shielded Zcash. Deliver each one once.')
@@ -496,7 +575,22 @@ async function measureAgent() {
       frame.width = width
       rect(frame)
       check(doc.documentElement.scrollWidth <= width, 'page overflows')
-      if (width === 390) check(doc.body.scrollHeight < 5000,'phone page too tall')
+      const desktop = doc.querySelector('#desktop')
+      if (width === 390) {
+        const previewHeight = desktop?.offsetHeight ?? 0
+        check(previewHeight < 1200 && doc.body.scrollHeight - previewHeight < 5000,'phone page too tall')
+      }
+      if (desktop) {
+        const image = desktop.querySelector('img')
+        // The iframe is offscreen. Load the selected source after each resize.
+        image.loading = 'eager'
+        await new Promise(requestAnimationFrame)
+        await image.decode()
+        const box = rect(image)
+        const [w,h] = width < 768 ? [840,1520] : [2560,1600]
+        check(image.naturalWidth === w && image.naturalHeight === h, 'wrong preview source')
+        check(box.width >= Math.min(400, width * .85) && near(box.height, box.width*h/w + 1), 'preview size')
+      }
       const menu = doc.querySelector('.menu')
       menu.open = true
       check(doc.documentElement.scrollWidth <= width, 'open menu overflows')

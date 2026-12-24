@@ -26,6 +26,43 @@ export function names({ family }, context = 'plain') {
   return { family: context === 'plain' ? family : escape(family), agent: product('402'), shop: product('Pay') }
 }
 
+function desktopFields({ features, desktopDownloads }, agent, agentUrl) {
+  const flags = ['desktop', 'desktopDownload']
+  for (const key of Object.keys(features)) {
+    if (!flags.includes(key)) throw new Error('Unknown feature flag: ' + key)
+  }
+  for (const key of flags) {
+    if (typeof features[key] !== 'boolean') throw new Error(key + ' must be a boolean')
+  }
+
+  const platforms = {
+    linux: ['Linux', 'M5 8l4 4-4 4m6 0h5'],
+    windows: ['Windows', 'M2 9h20M6 5v4'],
+    macos: ['macOS', 'M2 14h20M12 18v3m-5 0h10']
+  }
+  for (const key of Object.keys(desktopDownloads)) {
+    if (!Object.hasOwn(platforms, key)) throw new Error('Unknown desktop platform: ' + key)
+  }
+  const items = Object.entries(platforms).map(([key, [name, path]]) => {
+    const url = desktopDownloads[key]
+    if (url !== null && (typeof url !== 'string' || !/^https:\/\/[^/]/i.test(url) || /[\s\\]/.test(url) || !URL.canParse(url))) {
+      throw new Error(name + ' download requires an HTTPS URL or null')
+    }
+    const icon = `<svg aria-hidden="true" viewBox="0 0 24 24">
+      <rect x="2" y="3" width="20" height="15" rx="2"/><path d="${path}"/></svg>`
+    const label = url === null
+      ? `<strong>${name}</strong> <span>Not available yet</span>`
+      : `<a class="cue" href="${escape(url)}">Download for ${name}</a>`
+    return `<li>${icon}${label}</li>`
+  })
+  const downloads = features.desktopDownload ? `<ul class="downloads">${items.join('\n')}</ul>` : ''
+  return {
+    desktop: features.desktop ? render('desktop.html', { agent, downloads }) : '',
+    desktopLink: features.desktop
+      ? `<a class="desktop-link" href="${agentUrl}#desktop">Desktop app in preview</a>` : ''
+  }
+}
+
 export function build(settings = config) {
   const raw = names(settings)
   const { family, agent, shop } = names(settings, 'html')
@@ -45,6 +82,7 @@ export function build(settings = config) {
   const receipt = template('receipt.svg')
   const splitHeading = settings.networkStage.length > 8
   const fields = {
+    ...desktopFields(settings, agent, routes.agent),
     family, agent, shop, homeUrl: routes.home, agentUrl: routes.agent, shopUrl: routes.shop, docsUrl: routes.docs,
     mark: template('mark.svg'), objects: template('objects.svg'), device: template('device.svg'), receipt,
     invoice: render('invoice.svg', {
