@@ -48,6 +48,7 @@ function loop(root, drawings, scene, still = () => {}) {
   drawings.forEach(drawing => observer.observe(drawing))
   button.addEventListener('click', () => {
     paused = !paused
+    document.documentElement.classList.toggle('paused',paused)
     sync()
   })
   document.addEventListener('visibilitychange',sync)
