@@ -133,6 +133,10 @@ header > nav + nav { margin-left: auto; border-left: 1px solid var(--line); }
 header nav [aria-current] { text-decoration: underline 2px var(--g); }
 .logo { flex-wrap: nowrap; font-weight: 700; font-size: 1.5625rem; gap: .34em; letter-spacing: -.055em; padding: 0; }
 .logo svg { width: 1.36em; height: 1.36em; flex: none; }
+/* The logo is a mark, not a button: no box behind it, only the frame lights up. */
+.logo:is(:hover, :active) { background: none; }
+.logo:hover svg { color: var(--g); }
+.logo:focus-visible { outline-offset: .375rem; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
 .grid:is(ol,ul) { padding: 0; list-style: none; }
 .panel, .stack, .intro { display: flex; flex-direction: column; align-items: stretch; gap: .875rem; }
