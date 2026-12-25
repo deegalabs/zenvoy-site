@@ -12,6 +12,8 @@ import { build, config, dist, names } from './build.mjs'
 const files = () => readdirSync(dist, { recursive: true })
   .filter(path => statSync(join(dist, path)).isFile())
 const read = path => readFileSync(join(dist, path), 'utf8')
+// The one accepted sentence about later computers; every other use of the word fails.
+const keyExchange = 'offers a post-quantum hybrid key exchange first'
 const banned = /\bsecure\b|quantum|trustless|anonymous|untraceable|January|unhackable|production-ready|without showing who they are|—/i
 const profile = 'https://x.com/'+config.xHandle
 const explorer = /^https:\/\/testnet\.bscscan\.com\/address\/0x[\da-f]{40}$/i
@@ -52,6 +54,12 @@ assert.match(motion, /prefers-reduced-motion/)
 assert.match(motion, /visibilitychange/)
 assert.doesNotMatch(motion, /innerHTML|outerHTML|insertAdjacentHTML|document\s*\.\s*write|DOMParser|fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|(?:import|Function)\s*\(|eval|localStorage|sessionStorage|indexedDB|cookie|location|URLSearchParams|\.\s*style\b/i)
 for (const name of Object.values(names(config))) assert(!motion.includes(name))
+// Browsers receive the same rules from the page and from the host.
+const pagePolicy = read('index.html').match(/Content-Security-Policy" content="([^"]+)"/)[1].split('; ')
+const hostPolicy = JSON.parse(readFileSync(join(import.meta.dirname, '../vercel.json'), 'utf8'))
+  .headers[0].headers.find(({ key }) => key === 'Content-Security-Policy').value.split('; ')
+assert.deepEqual(hostPolicy.sort(), [...pagePolicy, "frame-ancestors 'none'"].sort(), 'The two content policies differ')
+const titles = new Set()
 for (const page of pages) {
   const html = read(page)
   checkNames(html, config)
@@ -65,6 +73,11 @@ for (const page of pages) {
   }
   assert(html.includes('href="#content"') && html.includes('by DeegaLabs'))
   assert.equal(html.includes(robotTag), config.noindex !== false)
+  assert.equal(/rel="canonical"|og:url/.test(html), config.noindex === false && page !== '404.html')
+  const title = html.match(/<title>([^<]+)</)[1], summary = html.match(/<meta name="description" content="([^"]+)"/)[1]
+  assert(title.length <= 70 && !titles.has(title), page+' title: '+title)
+  assert(summary.length <= 170 && !titles.has(summary), page+' description: '+summary)
+  titles.add(title).add(summary)
   assert.match(html, /http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; script-src 'self'"/)
   const src = posix.relative(posix.dirname(page), script)
   assert.deepEqual(html.match(/<script\b[^>]*>[^]*?<\/script>/gi), [`<script defer src="${src}"></script>`])
@@ -119,7 +132,7 @@ function checkLinks(features, load = read) {
   }
   for (const path of output.filter(file => /\.(css|html)$/.test(file))) {
     const source = load(path)
-    assert.doesNotMatch(source, banned, 'Banned wording in '+path)
+    assert.doesNotMatch(path === 'docs/visibility/index.html' ? source.replace(keyExchange, '') : source, banned, 'Banned wording in '+path)
     assert.doesNotMatch(source, /@import|image-set\(|\.dc\.html/i)
     for (const [, url] of source.matchAll(/url\(\s*['"]?([^'")\s]+)['"]?\s*\)/gi)) local(path, url)
     for (const [, tag, attr, , url] of source.matchAll(/<(\w+)\b[^>]*?\s(href|src|srcset)\s*=\s*(["'])(.*?)\3/gi)) {
@@ -1240,7 +1253,7 @@ console.log('PASS  Firefox all pages with 0 and 15 px scrollbars, home fit, labe
 // Command names, paths and SDK imports are protocol literals, independent of branding.
 const literals = html => html.match(/<code>[^]*?<\/code>/g) ?? []
 const examples = new Map(docsPages.map(page => [page, literals(read(page))]))
-const renamed = { ...config, family: 'Linden', networkStage:'Testnet and mainnet', payoutNetwork:'Other chain', noindex: false, xHandle:null, repositories:{ organization:null, agent:null, desktop:null, shop:null }, checkoutUrl:'https://example.invalid/checkout' }
+const renamed = { ...config, family: 'Linden', networkStage:'Testnet and mainnet', payoutNetwork:'Other chain', noindex: false, baseUrl:'https://linden.example', xHandle:null, repositories:{ organization:null, agent:null, desktop:null, shop:null }, checkoutUrl:'https://example.invalid/checkout' }
 const nextNames = names(renamed)
 try {
   build(renamed)
@@ -1259,7 +1272,6 @@ try {
   for (const [page, name] of [['index.html',renamed.family],['402/index.html',nextNames.agent],['pay/index.html',nextNames.shop]]) {
     const html = read(page)
     assert(html.includes('<title>'+name))
-    assert(html.includes('· '+name+'">'))
     assert(html.split('<body')[1].replace(/<[^>]*>/g,'').includes(name))
   }
   for (const page of pages) {
@@ -1283,6 +1295,14 @@ try {
     assert(renamedHome.replace(/<[^>]*>/g,'').includes('See '+name))
   }
   for (const page of pages) assert(!read(page).includes(robotTag))
+  const listed = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1])
+  assert.deepEqual(listed.sort(), pages.filter(page => page !== '404.html')
+    .map(page => renamed.baseUrl+'/'+page.replace(/index\.html$/,'')).sort())
+  for (const page of pages.filter(page => page !== '404.html')) {
+    assert(read(page).includes(`<link rel="canonical" href="${renamed.baseUrl}/${page.replace(/index\.html$/,'')}">`), page)
+  }
+  assert.match(read('robots.txt'), /Sitemap: https:\/\/linden\.example\/sitemap\.xml/)
+  assert.throws(() => build({ ...config, noindex:false, baseUrl:'' }), /HTTPS base address/)
   console.log(`PASS  Rename across all ${generated.length} output files and noindex switch`)
 } finally {
   build()

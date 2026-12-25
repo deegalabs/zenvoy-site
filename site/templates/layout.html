@@ -7,8 +7,17 @@
   {{robots}}
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="x-dns-prefetch-control" content="off">
-  <title>{{name}} · {{subject}}</title>
-  <meta name="description" content="{{subject}} · {{name}}">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+  <meta name="theme-color" content="#0f1115">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{family}}">
+  <meta property="og:title" content="{{title}}">
+  <meta property="og:description" content="{{description}}">
+  {{address}}
+  <link rel="icon" href="{{assets}}/favicon.ico" sizes="32x32">
+  <link rel="icon" href="{{assets}}/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{{assets}}/touch.png">
   <link rel="stylesheet" href="{{assets}}/style.css">
   <script defer src="{{assets}}/motion.js"></script>
 </head>

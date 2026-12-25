@@ -19,6 +19,8 @@ const articles = [
   ['pay/contracts', 'Test network contracts', 'shop', 'M12 2 2 7v10l10 5 10-5V7ZM2 7l10 5 10-5m-10 5v10']
 ]
 
+const plain = html => html.replace(/<[^>]*>/g, '')
+
 export function documentation(fields, features, render) {
   const groups = { shared: 'Shared', agent: fields.agent, shop: fields.shop }
   const stages = { shared: 'Agent pre-alpha · Shop in development', agent: fields.early, shop: fields.stage }
@@ -45,6 +47,10 @@ export function documentation(fields, features, render) {
       previous: adjacent(pages.at(index-1), 'prev', 'Previous'),
       next: adjacent(pages[index+1] ?? pages[0], 'next', 'Next')
     })
-    return ['docs', 'docs/' + (slug ? slug + '/' : '') + 'index.html', fields.family, title, content]
+    // The opening sentence of each guide is also its description in search results.
+    const lead = plain(article.match(/<p class="lead">([^]*?)<\/p>/)[1])
+    const name = plain(group === 'shared' ? fields.family : groups[group])
+    return ['docs', 'docs/' + (slug ? slug + '/' : '') + 'index.html',
+      slug ? `${title} · ${name} docs` : `${name} · ${title}`, lead, content]
   })
 }
