@@ -15,8 +15,8 @@
     <g transform="translate(-22 -22)" stroke-width="5" stroke-linecap="round">
       <use href="#mark" transform="translate(-19 -92) scale(.82)" class="face"/>
       <path d="M-47 -34H47M-47 39H47" stroke="var(--edge)" stroke-width="2" stroke-dasharray="4 6"/>
-      <path d="M-47 -15H-8M-47 3H-21M-47 21H-3M25 -15H47M25 3H47M25 21H47" stroke="var(--copy)"/>
-      <path d="M-47 61H-19M10 61H47" stroke="var(--g)" stroke-width="8"/>
+      <path d="M-47 -15H-8M-47 3H-21M-47 21H-3M25 -15H47M25 3H47M25 21H47" class="entries" stroke="var(--copy)"/>
+      <path d="M-47 61H-19M10 61H47" class="total" stroke="var(--g)" stroke-width="8"/>
     </g>
   </g>
 </g>

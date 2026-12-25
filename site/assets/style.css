@@ -89,10 +89,10 @@ strong, li h3 { color: var(--fg); }
 .outlined { border-color: var(--g); }
 .main { background: var(--g); border-color: transparent; color: var(--ink); }
 
-:where(a, button, summary):hover { color: #badafe; background-color: var(--raised); }
-:where(a, button, summary):active { color: #dbeaff; background-color: #303e53; }
-:where(.button, .transport):hover { border-color: #badafe; }
-:where(.button, .transport):active { border-color: #89b4ed; }
+:where(a, button, summary):hover { color: var(--fg); background-color: var(--raised); }
+:where(a, button, summary):active { color: var(--fg); background-color: var(--line); }
+:where(.button, .transport):hover { border-color: var(--fg); }
+:where(.button, .transport):active { border-color: var(--muted); }
 .main:hover { background-color: #ffcc55; color: var(--ink); border-color: transparent; }
 .main:active { background-color: #e2a51d; color: var(--ink); border-color: transparent; }
 :is(a, button, summary):is(:disabled, [aria-disabled=true]) {
@@ -325,8 +325,33 @@ body:has(#purchase) header { border: none; padding: .875rem 0; }
 .products .status { margin: 1.125rem 0 .75rem; font-size: .8125rem; letter-spacing: .035em; }
 .cue { display: inline-flex; align-items: center; gap: var(--icon-gap); }
 .products a:hover .cue { background-color: var(--raised); }
-.products a:active .cue { background-color: #303e53; }
-.products a:is(:hover,:focus-visible) .art { filter: brightness(1.26); }
+.products a:active .cue { background-color: var(--line); }
+/* The purchase scene reuses these drawings. Inherited values move only the
+   copies inside a card; everywhere else the initial values keep them still. */
+@property --lift { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --spread { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --print { syntax: '<number>'; inherits: true; initial-value: 1; }
+#cover { translate: 0 calc((var(--lift) + var(--spread)) * -36px); }
+#core { translate: 0 calc((var(--lift) + var(--spread)) * -18px); }
+.feed { translate: calc((var(--lift) + var(--spread)) * -7px) calc((var(--lift) + var(--spread)) * -7px); }
+.entries, .total { stroke-dasharray: 50 60; }
+.entries { stroke-dashoffset: calc(max(0, 1 - 2 * var(--print)) * 55px); }
+.total { stroke-dashoffset: calc(min(1, 2 - 2 * var(--print)) * 55px); }
+@media (prefers-reduced-motion: no-preference) {
+  .products .art { animation: card 7s ease-in-out infinite; transition: --spread .25s; }
+  .products > a .art { animation-delay: 1.4s; animation-fill-mode: backwards; }
+  .products a:is(:hover,:focus-visible) .art { --spread: .4; }
+  .paused .products .art { animation-play-state: paused; }
+}
+@keyframes card {
+  0% { --lift: 0; --print: 0; }
+  18% { --lift: 1; }
+  45% { --print: 1; }
+  62% { --lift: 1; }
+  80% { --lift: 0; }
+  92% { --print: 1; }
+  100% { --lift: 0; --print: 0; }
+}
 #questions { padding-block: min(var(--space), 2.5rem); }
 #questions details { margin: 0; border-top: 1px solid var(--line); }
 #questions h2 { margin-bottom: var(--gap); }
