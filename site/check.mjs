@@ -7,11 +7,13 @@ import {
   readdirSync, readFileSync, rmSync, statSync, writeFileSync
 } from 'node:fs'
 import { join, posix } from 'node:path'
-import { build, config, dist, names } from './build.mjs'
+import { build, config, dist, names, readable } from './build.mjs'
 
 const files = () => readdirSync(dist, { recursive: true })
   .filter(path => statSync(join(dist, path)).isFile())
 const read = path => readFileSync(join(dist, path), 'utf8')
+// The one accepted sentence about later computers; every other use of the word fails.
+const keyExchange = 'offers a post-quantum hybrid key exchange first'
 const banned = /\bsecure\b|quantum|trustless|anonymous|untraceable|January|unhackable|production-ready|without showing who they are|—/i
 const profile = 'https://x.com/'+config.xHandle
 const explorer = /^https:\/\/testnet\.bscscan\.com\/address\/0x[\da-f]{40}$/i
@@ -44,7 +46,16 @@ const output = files()
 const pages = output.filter(path => path.endsWith('.html'))
 const docsPages = pages.filter(page => page.startsWith('docs/'))
 const script = 'assets/motion.js'
-assert.deepEqual(output.filter(path => /\.[cm]?js$/i.test(path)), [script])
+const searchScript = 'assets/search.js'
+assert.deepEqual(output.filter(path => /\.[cm]?js$/i.test(path)).sort(), config.features.docs ? [script, searchScript] : [script])
+if (config.features.docs) {
+  const source = read(searchScript)
+  const listed = source.match(/const guides = (\[.*\])\n/)[1]
+  assert.doesNotMatch(source.replace(listed, ''), /innerHTML|outerHTML|insertAdjacentHTML|document\s*\.\s*write|DOMParser|fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|(?:import|Function)\s*\(|eval|localStorage|sessionStorage|indexedDB|cookie|location|URLSearchParams|\.\s*style\b/i)
+  const guides = JSON.parse(listed)
+  assert.deepEqual(guides.map(guide => guide.href.slice(1)+'index.html').sort(), output.filter(path => path.endsWith('index.html')).sort())
+  for (const { title, text } of guides) assert(title && text.length > 100 && !/<\/?(?:p|div|span|a|li|dd|section)\b|&\w+;/.test(text), 'Search text of '+title)
+}
 const motion = read(script)
 assert(motion.trim(), 'Empty motion script')
 assert.match(motion, /\.animate\(/)
@@ -52,6 +63,12 @@ assert.match(motion, /prefers-reduced-motion/)
 assert.match(motion, /visibilitychange/)
 assert.doesNotMatch(motion, /innerHTML|outerHTML|insertAdjacentHTML|document\s*\.\s*write|DOMParser|fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|(?:import|Function)\s*\(|eval|localStorage|sessionStorage|indexedDB|cookie|location|URLSearchParams|\.\s*style\b/i)
 for (const name of Object.values(names(config))) assert(!motion.includes(name))
+// Browsers receive the same rules from the page and from the host.
+const pagePolicy = read('index.html').match(/Content-Security-Policy" content="([^"]+)"/)[1].split('; ')
+const hostPolicy = JSON.parse(readFileSync(join(import.meta.dirname, '../vercel.json'), 'utf8'))
+  .headers[0].headers.find(({ key }) => key === 'Content-Security-Policy').value.split('; ')
+assert.deepEqual(hostPolicy.sort(), [...pagePolicy, "frame-ancestors 'none'"].sort(), 'The two content policies differ')
+const titles = new Set()
 for (const page of pages) {
   const html = read(page)
   checkNames(html, config)
@@ -65,10 +82,17 @@ for (const page of pages) {
   }
   assert(html.includes('href="#content"') && html.includes('by DeegaLabs'))
   assert.equal(html.includes(robotTag), config.noindex !== false)
+  assert.equal(/rel="canonical"|og:url/.test(html), config.noindex === false && page !== '404.html')
+  const title = html.match(/<title>([^<]+)</)[1], summary = html.match(/<meta name="description" content="([^"]+)"/)[1]
+  assert(title.length <= 70 && !titles.has(title), page+' title: '+title)
+  assert(summary.length <= 170 && !titles.has(summary), page+' description: '+summary)
+  titles.add(title).add(summary)
   assert.match(html, /http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; script-src 'self'"/)
   const src = posix.relative(posix.dirname(page), script)
-  assert.deepEqual(html.match(/<script\b[^>]*>[^]*?<\/script>/gi), [`<script defer src="${src}"></script>`])
-  assert.equal(html.match(/<script\b/gi).length, 1)
+  const scripts = [`<script defer src="${src}"></script>`]
+  if (config.features.docs && page.startsWith('docs/')) scripts.push(scripts[0].replace('motion.js', 'search.js'))
+  assert.deepEqual(html.match(/<script\b[^>]*>[^]*?<\/script>/gi), scripts)
+  assert.equal(html.match(/<script\b/gi).length, scripts.length)
   // The SDK and JSON examples use the literal /premium/report path.
   assert.doesNotMatch(html.replaceAll('/premium/report"', '"'), /product\s+default|receive\s+ZEC|\bdaily limit\b|\breport\b|invoice code|\bsecure\b/i)
   const footer = html.split('<footer>')[1].split('</footer>')[0]
@@ -119,7 +143,7 @@ function checkLinks(features, load = read) {
   }
   for (const path of output.filter(file => /\.(css|html)$/.test(file))) {
     const source = load(path)
-    assert.doesNotMatch(source, banned, 'Banned wording in '+path)
+    assert.doesNotMatch(path === 'docs/visibility/index.html' ? source.replace(keyExchange, '') : source, banned, 'Banned wording in '+path)
     assert.doesNotMatch(source, /@import|image-set\(|\.dc\.html/i)
     for (const [, url] of source.matchAll(/url\(\s*['"]?([^'")\s]+)['"]?\s*\)/gi)) local(path, url)
     for (const [, tag, attr, , url] of source.matchAll(/<(\w+)\b[^>]*?\s(href|src|srcset)\s*=\s*(["'])(.*?)\3/gi)) {
@@ -620,6 +644,23 @@ async function measureWidths() {
           if (!wide) {
             docs.querySelector('.menu').open = true
             if (!visible('.menu [aria-current]')) throw Error(context+' missing menu entry')
+          }
+          const field = docs.querySelector('#search')
+          if (!!field === frame.hasAttribute('sandbox')) throw Error(context+' search field')
+          if (field) {
+            const search = text => {
+              field.value = text
+              field.dispatchEvent(new frame.contentWindow.Event('input'))
+              return [...docs.querySelectorAll('.search li a')]
+            }
+            const found = search('DOCKER unlock')
+            if (!found[0]?.getAttribute('href').endsWith('/402/docker/')) throw Error(context+' search order')
+            if (found.some(link => link.getBoundingClientRect().height < 44)) throw Error(context+' search target')
+            if (root.scrollWidth > root.clientWidth) throw Error(context+' search overflows')
+            if (search('rator').length) throw Error(context+' search inside a word')
+            if (!search('privacy').length) throw Error(context+' search for privacy')
+            if (search('<b>zzz').length || !/Nothing found/.test(docs.querySelector('.search p').textContent)) throw Error(context+' empty search')
+            if (search('').length || docs.querySelector('.searching')) throw Error(context+' cleared search')
           }
         }
         const caption = doc.querySelector('.readout')
@@ -1240,7 +1281,7 @@ console.log('PASS  Firefox all pages with 0 and 15 px scrollbars, home fit, labe
 // Command names, paths and SDK imports are protocol literals, independent of branding.
 const literals = html => html.match(/<code>[^]*?<\/code>/g) ?? []
 const examples = new Map(docsPages.map(page => [page, literals(read(page))]))
-const renamed = { ...config, family: 'Linden', networkStage:'Testnet and mainnet', payoutNetwork:'Other chain', noindex: false, xHandle:null, repositories:{ organization:null, agent:null, desktop:null, shop:null }, checkoutUrl:'https://example.invalid/checkout' }
+const renamed = { ...config, family: 'Linden', networkStage:'Testnet and mainnet', payoutNetwork:'Other chain', noindex: false, baseUrl:'https://linden.example', xHandle:null, repositories:{ organization:null, agent:null, desktop:null, shop:null }, checkoutUrl:'https://example.invalid/checkout' }
 const nextNames = names(renamed)
 try {
   build(renamed)
@@ -1253,13 +1294,16 @@ try {
       assert.deepEqual(literals(source), examples.get(file), 'Changed code in '+file)
       source = source.replace(/<code>[^]*?<\/code>/g, '')
     }
+    if (file === searchScript) {
+      const commands = [...examples.values()].flat().map(code => JSON.stringify(readable(code)).slice(1, -1))
+      for (const code of commands.sort((a, b) => b.length - a.length)) source = source.replaceAll(code, '')
+    }
     const data = (file + '\n' + source).toLowerCase()
     for (const old of originals) assert(!data.includes(old.toLowerCase()), 'Previous name in '+file)
   }
   for (const [page, name] of [['index.html',renamed.family],['402/index.html',nextNames.agent],['pay/index.html',nextNames.shop]]) {
     const html = read(page)
     assert(html.includes('<title>'+name))
-    assert(html.includes('· '+name+'">'))
     assert(html.split('<body')[1].replace(/<[^>]*>/g,'').includes(name))
   }
   for (const page of pages) {
@@ -1283,6 +1327,14 @@ try {
     assert(renamedHome.replace(/<[^>]*>/g,'').includes('See '+name))
   }
   for (const page of pages) assert(!read(page).includes(robotTag))
+  const listed = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1])
+  assert.deepEqual(listed.sort(), pages.filter(page => page !== '404.html')
+    .map(page => renamed.baseUrl+'/'+page.replace(/index\.html$/,'')).sort())
+  for (const page of pages.filter(page => page !== '404.html')) {
+    assert(read(page).includes(`<link rel="canonical" href="${renamed.baseUrl}/${page.replace(/index\.html$/,'')}">`), page)
+  }
+  assert.match(read('robots.txt'), /Sitemap: https:\/\/linden\.example\/sitemap\.xml/)
+  assert.throws(() => build({ ...config, noindex:false, baseUrl:'' }), /HTTPS base address/)
   console.log(`PASS  Rename across all ${generated.length} output files and noindex switch`)
 } finally {
   build()

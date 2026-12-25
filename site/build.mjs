@@ -17,6 +17,12 @@ const render = (file, fields) => template(file).replace(/{{(\w+)}}/g, (_, key) =
   return fields[key]
 })
 
+// The words a visitor reads, without drawings, menus or headings.
+export const readable = html => html.replace(/<(svg|aside|nav|h1)\b[^]*?<\/\1>/g, ' ').replace(/<div class="doc-stage">[^]*?<\/div>/g, ' ')
+  .replace(/<\/?(?:span|strong|code|a|b|em)\b[^>]*>/g, '').replace(/<[^>]*>/g, ' ')
+  .replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&amp;', '&')
+  .replace(/\s+/g, ' ').trim()
+
 export function names({ family }, context = 'plain') {
   const tag = context === 'svg' ? 'tspan' : 'span'
   const product = suffix => {
@@ -161,16 +167,28 @@ export function build(settings = config) {
   fields.viewers = render('viewers.html', fields)
   const docs = settings.features.docs
   const pages = [
-    ['home', 'index.html', family, 'Zcash payments for agents and shops'],
-    ['agent', '402/index.html', escape(raw.agent), 'Zcash payments for agent owners'],
-    ['shop', 'pay/index.html', escape(raw.shop), 'Zcash checkout for shops'],
-    ...(docs ? documentation(fields, settings.features, render) : [['docs', 'docs/index.html', family, 'Documentation']]),
-    ['missing', '404.html', family, 'Page not found']
+    ['home', 'index.html', family + ' · Zcash payments for agents and shops',
+      `${raw.agent} lets an AI agent pay for web pages in shielded Zcash, within rules its owner sets. ${raw.shop} is a checkout for shops, in development.`],
+    ['agent', '402/index.html', raw.agent + ' · Zcash payments for agent owners',
+      'A local daemon that pays HTTP 402 requests in shielded Zcash. The owner sets the sites, prices and budget. The agent never holds the spending key.'],
+    ['shop', 'pay/index.html', raw.shop + ' · Zcash checkout for shops',
+      'A checkout in development for shops. The buyer would pay in shielded Zcash and the shop would receive its payout in dollar tokens.'],
+    ...(docs ? documentation(fields, settings.features, render) : [['docs', 'docs/index.html', family + ' · Documentation', 'The documentation is not public yet.']]),
+    ['missing', '404.html', family + ' · Page not found', 'This page does not exist.']
   ]
+  // Search engines and link previews need full addresses, so these wait for the public one.
+  const indexed = settings.noindex === false
+  if (indexed && !/^https:\/\/[^/]/.test(base)) throw new Error('A public site requires an HTTPS base address.')
+  const publicUrl = path => base + '/' + path.replace(/index\.html$/, '')
+  const address = path => !indexed || path === '404.html' ? '' : `<link rel="canonical" href="${publicUrl(path)}">
+  <meta property="og:url" content="${publicUrl(path)}">
+  <meta property="og:image" content="${base}/assets/share.png">
+  <meta property="og:image:alt" content="Your agent asks. Your rules decide.">
+  <meta name="twitter:card" content="summary_large_image">`
   rmSync(dist, { recursive: true, force: true })
   cpSync(join(here, 'assets'), join(dist, 'assets'), { recursive: true })
   appendFileSync(join(dist, 'assets/style.css'), targetStyles())
-  for (const [id, path, name, subject, content = render(id + '.html', fields)] of pages) {
+  for (const [id, path, title, description, content = render(id + '.html', fields)] of pages) {
     const sections = [...content.matchAll(/<section id="(\w+)">\s*<h2>([^<]+)<\/h2>/g)]
     const tool = id === 'agent' || id === 'shop'
     const sectionNav = tool ? '<nav aria-label="Sections">' +
@@ -183,9 +201,11 @@ export function build(settings = config) {
         const url = key === 'docs' ? docsUrl : routes[key]
         return key === id ? `<a href="${url}" aria-current="${current}">${label}</a>` : link(url, label)
       }).join('')
+    const assets = '../'.repeat(path.split('/').length - 1) + 'assets'
     const status = fields.testnet + ' ' + fields.warning
     const html = render('layout.html', {
-      ...fields, content, nav, name, subject, docsUrl,
+      ...fields, content, nav, title, description, docsUrl,
+      search: docs && id === 'docs' ? `<script defer src="${assets}/search.js"></script>` : '', address: address(path),
       sectionNav: tool
         ? sectionNav + '<details class="menu"><summary>Sections</summary>' + sectionNav + '</details>'
         : '',
@@ -193,10 +213,27 @@ export function build(settings = config) {
       footerStatus: tool
         ? '<strong>Resources</strong>' + (id === 'shop' ? link('#today', 'What works today') : link('#setup', 'Required setup'))
         : `<strong>Status</strong>\n        <p>${status}</p>`,
-      assets: '../'.repeat(path.split('/').length - 1) + 'assets'
+      assets
     })
     mkdirSync(dirname(join(dist, path)), { recursive: true })
     writeFileSync(join(dist, path), html + '\n')
+  }
+  if (docs) {
+    const guides = pages.filter(([id]) => id !== 'missing').map(([id, path, title, , content = render(id + '.html', fields)]) => ({
+      title: title.split(' · ')[0] + (id === 'home' ? ' home' : ''),
+      href: base + '/' + path.replace(/index\.html$/, ''),
+      text: readable(content)
+    }))
+    writeFileSync(join(dist, 'assets/search.js'), render('search.js', { guides: JSON.stringify(guides) }) + '\n')
+  }
+  if (indexed) {
+    const urls = pages.filter(([id]) => id !== 'missing').map(([, path]) => `  <url><loc>${publicUrl(path)}</loc></url>`)
+    writeFileSync(join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.join('\n')}
+</urlset>
+`)
+    writeFileSync(join(dist, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${base}/sitemap.xml\n`)
   }
 }
 
