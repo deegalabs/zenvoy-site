@@ -27,7 +27,7 @@ export function names({ family }, context = 'plain') {
   return { family: context === 'plain' ? family : escape(family), agent: product('402'), shop: product('Pay') }
 }
 
-function desktopFields({ features, desktopDownloads }, agent, routes) {
+function desktopFields({ features, desktopDownloads }, agent, routes, desktopSource) {
   const flags = ['desktop', 'desktopDownload', 'docs']
   for (const key of Object.keys(features)) {
     if (!flags.includes(key)) throw new Error('Unknown feature flag: ' + key)
@@ -60,9 +60,40 @@ function desktopFields({ features, desktopDownloads }, agent, routes) {
   const desktopDocs = features.docs
     ? `<a class="cue" href="${routes.docs}402/desktop/">Guide to the preview screens</a>` : ''
   return {
-    desktop: features.desktop ? render('desktop.html', { agent, downloads, desktopDocs }) : '',
+    desktop: features.desktop ? render('desktop.html', { agent, downloads, desktopDocs, desktopSource }) : '',
     desktopLink: features.desktop
       ? `<a class="desktop-link" href="${routes.agent}#desktop">Desktop app in preview</a>` : ''
+  }
+}
+
+// Each link appears only after its repository is public and its address is set.
+function sourceFields({ repositories }, agent, shop) {
+  const keys = ['organization', 'agent', 'desktop', 'shop']
+  for (const key of Object.keys(repositories)) {
+    if (!keys.includes(key)) throw new Error('Unknown repository: ' + key)
+  }
+  for (const key of keys) {
+    const pattern = key === 'organization' ? /^https:\/\/github\.com\/[\w-]+$/ : /^https:\/\/github\.com\/[\w-]+\/[\w.-]+$/
+    const url = repositories[key]
+    if (url !== null && (typeof url !== 'string' || !pattern.test(url))) {
+      throw new Error('The ' + key + ' repository requires a GitHub address or null')
+    }
+  }
+  const source = key => repositories[key] === null ? '' :
+    `<a class="cue" href="${repositories[key]}" rel="noopener noreferrer">Source code on GitHub</a>`
+  const open = [['agent', agent], ['shop', shop]].filter(([key]) => repositories[key] !== null)
+  const closed = [['agent', agent], ['shop', shop]].filter(([key]) => repositories[key] === null)
+  return {
+    organization: repositories.organization === null ? '' :
+      `<a class="x" aria-label="DeegaLabs on GitHub" href="${repositories.organization}" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg><span>GitHub</span></a>`,
+    agentSource: source('agent'), desktopSource: source('desktop'), shopSource: source('shop'),
+    sourceStatus: closed.length === 0 ? 'The source is public.'
+      : closed.length === 2 ? 'The source is not public yet.'
+      : `The ${open[0][1]} source is public. The ${closed[0][1]} source is not public yet.`,
+    repositoryStatus: open.length ? 'The documentation is not public yet.'
+      : 'The code repositories and documentation are not public yet.',
+    getSource: repositories.agent === null ? 'Get a local copy of the source.'
+      : `Get a copy of the <a href="${repositories.agent}" rel="noopener noreferrer">source on GitHub</a>.`
   }
 }
 
@@ -89,8 +120,9 @@ export function build(settings = config) {
   const networkStage = escape(settings.networkStage)
   const receipt = template('receipt.svg')
   const splitHeading = settings.networkStage.length > 8
+  const source = sourceFields(settings, agent, shop)
   const fields = {
-    ...desktopFields(settings, agent, routes),
+    ...source, ...desktopFields(settings, agent, routes, source.desktopSource),
     family, agent, shop, homeUrl: routes.home, agentUrl: routes.agent, shopUrl: routes.shop, docsUrl: routes.docs,
     mark: template('mark.svg'), objects: template('objects.svg'), device: template('device.svg'), receipt,
     invoice: render('invoice.svg', {

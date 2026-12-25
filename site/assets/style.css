@@ -388,6 +388,13 @@ footer { border-top: 1px solid var(--line); padding-top: clamp(3rem,7vw,7rem); }
   .columns p { padding-top: 0; }
   .signature { font-size: .875rem; }
   .x span { display: none; }
+  .signature { gap: 0; }
+  .signature [href="#top"] { padding-left: 0; }
+  .signature .x { justify-content: center; width: 2.75rem; padding-inline: 0; }
+}
+/* Two profile icons and the way back up keep one row on the smallest phones. */
+@media (width < 23rem) {
+  .signature:has(.x + .x) > span { display: none; }
 }
 @media (forced-colors: active) {
   .world, .art, .name { forced-color-adjust: none; background-color: #0f1115; }
@@ -420,6 +427,8 @@ header .menu nav {
   .product-hero .art { width: 101%; margin: min(5vw,4.5rem) 0 -2rem; }
 }
 .product-hero .art::before { inset: -13% -3%; }
+/* A quiet link lines its text up with the copy, not with its hit area. */
+.product-hero .stack > .cue { margin: -.625rem 0 -.625rem -1rem; }
 .warning { max-width: 56ch; color: var(--muted); font-size: .9375rem; }
 @media (prefers-reduced-motion: no-preference) {
   .product-hero .art:hover #cover { transform: translateY(-40px); }
@@ -795,7 +804,7 @@ body:has(#sale) { --accent: currentColor; }
   margin-top: 1.5rem; padding: .875rem 1.125rem; border-radius: 0 10px 10px 0;
   background: var(--raised); border-left: 3px solid #badafe; font-size: .96875rem;
 }
-.docs p a { display: inline; padding: 0; color: #badafe; text-decoration: underline; }
+.docs :is(p, li) a { display: inline; padding: 0; color: #badafe; text-decoration: underline; }
 .docs p a:hover { color: var(--fg); }
 .docs article > dl { display: grid; grid-template-columns: minmax(14rem,32%) 1fr; }
 .docs article > dl > * { padding: .875rem 0; border-top: 1px solid var(--line); }

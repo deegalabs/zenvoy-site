@@ -39,6 +39,7 @@ export function documentation(fields, features, render) {
     const article = render('docs/' + (slug || 'start') + '.html', fields)
     const content = render('docs/article.html', {
       menu, title, article,
+      source: slug === '402/desktop' ? fields.desktopSource : fields[group + 'Source'] ?? '',
       group: group === 'shared' ? fields.networkStage : groups[group],
       stage: group === 'shared' ? stage : stage + ' · ' + fields.networkStage,
       previous: adjacent(pages.at(index-1), 'prev', 'Previous'),

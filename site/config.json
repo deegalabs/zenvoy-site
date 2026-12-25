@@ -7,5 +7,6 @@
   "features": {"docs": true, "desktop": true, "desktopDownload": true},
   "desktopDownloads": {"linux": null, "windows": null, "macos": null},
   "xHandle": "Zenvoy402",
+  "repositories": {"organization": null, "agent": null, "desktop": null, "shop": null},
   "noindex": true
 }

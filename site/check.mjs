@@ -15,6 +15,10 @@ const read = path => readFileSync(join(dist, path), 'utf8')
 const banned = /\bsecure\b|quantum|trustless|anonymous|untraceable|January|unhackable|production-ready|without showing who they are|—/i
 const profile = 'https://x.com/'+config.xHandle
 const explorer = /^https:\/\/testnet\.bscscan\.com\/address\/0x[\da-f]{40}$/i
+const repositories = Object.values(config.repositories).filter(Boolean)
+// Configured source links are allowed; any other mention of GitHub still fails.
+const withoutSource = (html, urls = repositories) => html.replace(/<a\b[^>]*href="([^"]+)"[^>]*>[^]*?<\/a>/g,
+  (link, url) => urls.includes(url) ? '' : link)
 const robotTag = '<meta name="robots" content="noindex">'
 const escapedUrl = url => url.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const downloadUrls = Object.values(config.desktopDownloads).filter(Boolean).map(escapedUrl)
@@ -78,7 +82,7 @@ for (const page of pages) {
   }
   assert.equal(html.split(`href="${profile}"`).length, 2, page+' X profile link')
   assert(footer.includes(`href="${profile}" rel="noopener noreferrer"`))
-  assert.doesNotMatch(footer, /mailto:|github|\b20\d\d\b/i)
+  assert.doesNotMatch(withoutSource(footer), /mailto:|github|\b20\d\d\b/i)
   const guide = config.features.docs && ({'402/index.html':'402/first-payment/','pay/index.html':'pay/sale/'})[page]
   for (const path of ['/402/','/pay/','/#questions', '/pay/#privacy','/402/#isolation','/docs/'+(guide || ''),'#top']) assert(footer.includes(path + '"'))
   assert.doesNotMatch(html, /<(?:base|style|form|iframe|object|embed|audio|video|image)\b|\s(?:on\w+|style|ping|action|poster|background)\s*=|http-equiv="refresh"|\.dc\.html|{{/i)
@@ -121,7 +125,7 @@ function checkLinks(features, load = read) {
     for (const [, tag, attr, , url] of source.matchAll(/<(\w+)\b[^>]*?\s(href|src|srcset)\s*=\s*(["'])(.*?)\3/gi)) {
       if (tag === 'a' && attr === 'href') {
         links++
-        if (url === profile) continue
+        if (url === profile || repositories.includes(url)) continue
         if (['pay/index.html','docs/pay/contracts/index.html'].includes(path) && explorer.test(url)) {
           explorers.add(url)
           assert(source.includes('<code>'+url.split('/').at(-1)+'</code>'))
@@ -155,14 +159,15 @@ function checkLinks(features, load = read) {
   const agent = load('402/index.html')
   assert.equal(agent.includes('/docs/402/desktop/'), features.docs && features.desktop)
   if (!features.docs) {
-    assert.match(load(start), /The code repositories and documentation are not public yet/)
+    assert.match(load(start), config.repositories.agent || config.repositories.shop
+      ? /The documentation is not public yet/ : /The code repositories and documentation are not public yet/)
     assert.match(load(start), /mock dollar token payouts in the hackathon demo/i)
     return links
   }
   const url = page => base + '/' + posix.dirname(page) + '/'
   for (const [i,page] of expected.entries()) {
     const html = load(page)
-    assert.doesNotMatch(html, /zcash-faucet|github\.com|docs-src|\bADR-?\d+|\b[A-Z]{2,}-\d{2,}\b/i, page)
+    assert.doesNotMatch(withoutSource(html), /zcash-faucet|github\.com|docs-src|\bADR-?\d+|\b[A-Z]{2,}-\d{2,}\b/i, page)
     const stage = html.match(/<div class="doc-stage">([^]*?)<\/div>/)?.[1] ?? ''
     assert(stage.includes(config.networkStage), 'Missing stage in '+page)
     assert.match(stage, /pre-alpha|in development|preview/i)
@@ -171,7 +176,7 @@ function checkLinks(features, load = read) {
     assert.deepEqual(current, [url(page),url(page)], page)
     assert(html.includes('rel="prev" href="'+url(expected.at(i-1))+'"'), page)
     assert(html.includes('rel="next" href="'+url(expected[i+1] ?? start)+'"'), page)
-    assert.equal(html.match(/source is not public yet/gi)?.length ?? 0, i === 0 ? 1 : 0)
+    assert.equal(html.match(/source is not public yet/gi)?.length ?? 0, i === 0 && !(config.repositories.agent && config.repositories.shop) ? 1 : 0)
     if (!features.desktop) assert.doesNotMatch(html, /Desktop app|#desktop/i)
   }
   const doors = load(start).split('class="doors">')[1].split('</div>')[0]
@@ -198,7 +203,7 @@ const agent = read('402/index.html')
 const words = html => html.replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim()
 const section = id => agent.split('id="'+id+'">')[1].split('</section>')[0]
 const flow = section('flow')
-assert.doesNotMatch(agent, /Build from source|Do you sell pages|class="(?:summary|picker)"|github/i)
+assert.doesNotMatch(withoutSource(agent), /Build from source|Do you sell pages|class="(?:summary|picker)"|github/i)
 assert.match(agent, /href="#isolation">See what a hijacked agent can do/)
 const state = 'Pre-alpha. Testnet only. Not audited by a third party. Do not use real funds.'
 assert(words(agent).includes(state))
@@ -263,7 +268,7 @@ function checkDesktop(settings) {
   const afterFlow = agent.split('<section id="flow">')[1].split('</section>')[1]
   assert.match(afterFlow, /^\s*<section id="desktop">\s*<h2>Desktop app<\/h2>/)
   assert.equal(agent.match(/href="#desktop">Desktop app<\/a>/g)?.length, 2, 'Both section menus')
-  const section = agent.split('<section id="desktop">')[1].split('</section>')[0]
+  const section = withoutSource(agent.split('<section id="desktop">')[1].split('</section>')[0])
   const guide = '<a class="cue" href="'+base+'/docs/402/desktop/">Guide to the preview screens</a>'
   assert.equal(section.includes(guide), settings.features.docs)
   const preview = section.replace(guide,'')
@@ -292,6 +297,44 @@ function checkDesktop(settings) {
     }
   }
   assert.equal([...preview.matchAll(/<a\b/g)].length, Object.values(settings.desktopDownloads).filter(Boolean).length)
+}
+
+const closed = { organization:null, agent:null, desktop:null, shop:null }
+const opened = Object.fromEntries(Object.keys(closed).map(key =>
+  [key, 'https://github.com/example' + (key === 'organization' ? '' : '/' + key)]))
+const holds = (page, url) => read(page).includes('href="'+url+'"')
+try {
+  build({ ...config, repositories:closed })
+  for (const page of files().filter(file => file.endsWith('.html'))) assert.doesNotMatch(read(page), /github/i, page)
+  // One repository opens at a time, and only its own pages change.
+  const places = {
+    organization: page => page.endsWith('.html'),
+    agent: page => page === '402/index.html' || /^docs\/402\/(?!desktop)/.test(page),
+    desktop: page => page === '402/index.html' || page === 'docs/402/desktop/index.html',
+    shop: page => page === 'pay/index.html' || page.startsWith('docs/pay/')
+  }
+  const all = { ...config.features, docs:true, desktop:true }
+  for (const [key, belongs] of Object.entries(places)) {
+    build({ ...config, features:all, repositories:{ ...closed, [key]:opened[key] } })
+    for (const page of files().filter(file => file.endsWith('.html'))) {
+      assert.equal(holds(page, opened[key]), belongs(page), key+' source link in '+page)
+      assert.doesNotMatch(withoutSource(read(page), [opened[key]]), /github/i, page)
+    }
+    const status = words(read('docs/index.html'))
+    const { agent, shop } = names(config)
+    assert(status.includes(key === 'agent' ? 'The '+agent+' source is public. The '+shop+' source is not public yet.'
+      : key === 'shop' ? 'The '+shop+' source is public. The '+agent+' source is not public yet.'
+      : 'The source is not public yet.'))
+  }
+  build({ ...config, features:all, repositories:opened })
+  assert.match(read('docs/index.html'), /The source is public\./)
+  for (const agent of ['http://github.com/example/agent', 'https://github.com/example', 'https://example.invalid/a/b', '#', false]) {
+    assert.throws(() => build({ ...config, repositories:{ ...closed, agent } }), /GitHub address/)
+  }
+  assert.throws(() => build({ ...config, repositories:{ ...closed, typo:null } }), /Unknown repository/)
+  console.log('PASS  Source links hidden by default, opened one by one, and source status text')
+} finally {
+  build()
 }
 
 const unavailable = { linux:null, windows:null, macos:null }
@@ -1197,7 +1240,7 @@ console.log('PASS  Firefox all pages with 0 and 15 px scrollbars, home fit, labe
 // Command names, paths and SDK imports are protocol literals, independent of branding.
 const literals = html => html.match(/<code>[^]*?<\/code>/g) ?? []
 const examples = new Map(docsPages.map(page => [page, literals(read(page))]))
-const renamed = { ...config, family: 'Linden', networkStage:'Testnet and mainnet', payoutNetwork:'Other chain', noindex: false, xHandle:null, checkoutUrl:'https://example.invalid/checkout' }
+const renamed = { ...config, family: 'Linden', networkStage:'Testnet and mainnet', payoutNetwork:'Other chain', noindex: false, xHandle:null, repositories:{ organization:null, agent:null, desktop:null, shop:null }, checkoutUrl:'https://example.invalid/checkout' }
 const nextNames = names(renamed)
 try {
   build(renamed)

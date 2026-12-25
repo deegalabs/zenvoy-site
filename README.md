@@ -57,6 +57,7 @@ If Firefox is not on the PATH or in the Playwright cache, set `FIREFOX_BIN` to i
 | `features` | Turns the docs, the desktop section and its downloads on or off |
 | `desktopDownloads` | HTTPS link for each system. `null` shows "Not available yet" |
 | `xHandle` | X profile shown in the footer. `null` hides it |
+| `repositories` | GitHub addresses: `organization` (footer), `agent`, `desktop` and `shop` (product pages and guides). `null` hides a link. Set one only after that repository is public; the texts about source access follow it |
 | `noindex` | `true` asks search engines not to list the site |
 
 ## Propose a change
