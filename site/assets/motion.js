@@ -333,26 +333,31 @@ if (viewers) {
   const table = document.querySelector('#privacy table')
   const rows = [...table.tBodies[0].rows]
   const columns = table.tHead.rows[0].cells
-  const buttons = [viewers, ...rows.map(row => {
-    const heading = row.querySelector('th')
+  const disclosures = document.querySelectorAll('.disclosures details')
+  const buttons = [viewers.querySelector('button'), ...Array.from(disclosures, item => {
     const button = document.createElement('button')
-    button.append(...heading.childNodes)
+    button.append(item.querySelector('summary span').cloneNode(true))
     button.ariaPressed = 'false'
-    heading.append(button)
+    viewers.append(button)
     return button
   })]
   buttons.forEach((button,index) => button.addEventListener('click', () => {
     buttons.forEach(item => { item.ariaPressed = String(item === button) })
     rows.forEach((row,i) => row.classList.toggle('selected', i+1 === index))
+    disclosures.forEach((item,i) => {
+      item.hidden = index !== 0 && i+1 !== index
+      item.open = index ? i+1 === index : i === 0
+    })
     live.textContent = index ? button.textContent + '. ' + [...rows[index-1].cells].slice(1)
       .map((cell,i) => columns[i+1].textContent + '. ' + cell.textContent).join(' ')
       : 'Showing all viewers.'
   }))
   viewers.hidden = false
-  document.querySelectorAll('.disclosures details').forEach((row,i) => {
+  disclosures.forEach((row,i) => {
     row.open = i === 0
     row.addEventListener('toggle', () => {
-      if (row.open) live.textContent = row.querySelector('summary').textContent + ' expanded.'
+      if (row.open && row.querySelector('summary') === document.activeElement)
+        live.textContent = row.querySelector('summary').textContent + ' expanded.'
     })
   })
 }

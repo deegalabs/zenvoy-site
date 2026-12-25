@@ -161,7 +161,8 @@ function checkLinks(features, load = read) {
     const stage = html.match(/<div class="doc-stage">([^]*?)<\/div>/)?.[1] ?? ''
     assert(stage.includes(config.networkStage), 'Missing stage in '+page)
     assert.match(stage, /pre-alpha|in development|preview/i)
-    const current = [...html.matchAll(/href="([^"]+)" aria-current="page"/g)].map(match => match[1])
+    const aside = html.split('<aside>')[1].split('</aside>')[0]
+    const current = [...aside.matchAll(/href="([^"]+)" aria-current="page"/g)].map(match => match[1])
     assert.deepEqual(current, [url(page),url(page)], page)
     assert(html.includes('rel="prev" href="'+url(expected.at(i-1))+'"'), page)
     assert(html.includes('rel="next" href="'+url(expected[i+1] ?? start)+'"'), page)
@@ -402,7 +403,7 @@ const viewers = [
     [hidden('Hidden.'),seen('The contract would publish the invoice ID.')],
     [hidden('Hidden.'),seen('The address belongs to the shop.')]]
 ]
-assert.match(privacy, /<button class="viewers" aria-pressed="true" hidden>All viewers<\/button>/)
+assert.match(privacy, /<div class="viewers" role="group" aria-label="Who sees what" hidden>\s*<button aria-pressed="true">All viewers<\/button>/)
 assert.match(privacy, /aria-live="polite" aria-atomic="true"/)
 assert.deepEqual([...privacy.matchAll(/scope="col">(.*?)<\/th>/g)].map(m => m[1]),['Who',...columns])
 for (const pattern of [/<th scope="row">(.*?)<\/th>([^]*?)<\/tr>/g, /<details open><summary>(.*?)<\/summary>([^]*?)<\/details>/g]) {
@@ -433,7 +434,7 @@ const css = read('assets/style.css')
 assert.doesNotMatch(css, /100vw|\.(?:beats|switches|watch|controls|detailed)\b/)
 assert.doesNotMatch(motion, /\b(?:wheel|scroll|scrollY|Replay)\b/)
 assert.doesNotMatch(home, /Watch one purchase|role="switch"|Technical view|id="(?:limits|audience)"/)
-assert.match(home, /I run a shop[^]*I run an agent[^]*id="purchase"[^]*class="products grid"[^]*id="questions"/)
+assert.match(home, /I run an agent[^]*I run a shop[^]*id="purchase"[^]*class="products grid"[^]*id="questions"/)
 const questions = home.split('<section id="questions">')[1].split('</section>')[0]
 assert.match(questions, /<h2>Questions<\/h2>/)
 const answers = [...questions.matchAll(/<details>\s*<summary>(.*?)<\/summary>\s*<p>(.*?)<\/p>/g)]
@@ -537,7 +538,7 @@ async function measureWidths() {
     await doc.fonts.ready
     if (getComputedStyle(root).scrollbarWidth !== 'thin' || getComputedStyle(root).scrollbarColor === 'auto')
       throw Error('missing scrollbar theme')
-    for (const width of [1280,1024,768,390,320]) {
+    for (const width of [1920,1280,1024,768,390,320]) {
       frame.width = width
       frame.height = 640
       for (const gutter of [0,15]) {
@@ -546,6 +547,23 @@ async function measureWidths() {
         frame.getBoundingClientRect()
         const context = frame.src+' '+width+'px gutter '+gutter
         if (root.clientWidth !== width-gutter) throw Error(context+' got '+root.clientWidth)
+        const nav = [...doc.querySelectorAll('header > nav:first-of-type a')]
+        const bounds = el => el.getBoundingClientRect()
+        if (nav.length !== 3 || !nav.every(a => bounds(a).height === 44 && bounds(a).width >= 44 &&
+          bounds(a).top === bounds(nav[0]).top)) throw Error(context+' site menu targets')
+        if (!frame.src.endsWith('404.html') && doc.querySelectorAll('header [aria-current]').length !== 1)
+          throw Error(context+' missing current page')
+        const segments = [...doc.querySelectorAll('.viewers:not([hidden]) button')]
+        if (segments.length && (segments.length !== 8 || !segments.every(el => bounds(el).height === 44)))
+          throw Error(context+' viewer sizes')
+        for (const el of doc.querySelectorAll('.button, .actions a, .viewers button, .code-bar button, summary, header nav a')) {
+          if (!bounds(el).width) continue
+          const style = getComputedStyle(el)
+          const small = el.matches('.code-bar button')
+          if (style.fontSize !== '15px' || style.fontWeight !== '600' || style.borderRadius !== '10px' ||
+              style.paddingInlineStart !== (small ? '12px' : '16px') || bounds(el).height !== (small ? 36 : 44))
+            throw Error(context+' control dimensions: '+el.textContent)
+        }
         if (docs) {
           const wide = width >= 1024
           const visible = selector => !!docs.querySelector(selector).getClientRects().length
@@ -597,12 +615,14 @@ async function measureHome() {
     check(all('summary').length === 6,'questions')
     for (const summary of all('summary')) {
       const item = summary.parentElement
+      const icon = () => getComputedStyle(summary,'::after').backgroundSize
+      const closed = icon()
       check(!item.open && summary.tabIndex === 0 && rect(summary).height >= 44 &&
-        rect(summary).width === rect(item).width && getComputedStyle(summary,'::after').content.includes('+'),'closed question')
+        rect(summary).width === rect(item).width && closed.includes('2px 14px'),'closed question')
       summary.focus()
       summary.click()
       check(doc.activeElement === summary && item.open && rect(item.querySelector('p')).height &&
-        getComputedStyle(summary,'::after').content.includes('−'),'open question')
+        icon() !== closed,'open question')
       summary.click()
     }
     // Original Firefox heights with scripting on and off, before Questions.
@@ -620,7 +640,11 @@ async function measureHome() {
       }
       if (max) check(doc.documentElement.scrollHeight <= max,'longer than original '+doc.documentElement.scrollHeight)
       const links = all('.headline a')
-      check(links.length === 2 && links.every(a => rect(a).height >= 44 && rect(a).width === rect(links[0]).width),'actions')
+      check(links.length === 2 && links.every(a => rect(a).height === 44 && rect(a).width === rect(links[0]).width),'actions')
+      const [main,second] = links.map(a => getComputedStyle(a))
+      check(main.backgroundColor === 'rgb(244, 183, 40)' && second.borderTopColor === main.backgroundColor &&
+        second.backgroundColor === 'rgba(0, 0, 0, 0)', 'action colors')
+      if (script) check(rect(find('.transport')).right <= rect(find('#purchase')).right + 1, 'pause outside content')
       const svg = find(width < 768 ? '.phone' : '.wide')
       const bounds = rect(svg)
       if (!script) {
@@ -930,13 +954,17 @@ async function measurePay() {
         else if (/Zcash|confirmations/.test(label.textContent)) aligned(label,payout.querySelectorAll('[data-confirm]')[1],26)
         else aligned(label,payout.querySelector('[data-rest=token]'),26)
       }
-      if (script && !phone) {
+      if (script) {
+        const rows = all('#privacy tbody tr')
         for (const item of picker.slice(1).concat(picker[0])) {
           item.click()
           const live = find('#privacy [aria-live]').textContent
           check(item.ariaPressed === 'true' && picker.filter(b => b.ariaPressed === 'true').length === 1,'viewer selection')
-          check(item === picker[0] ? live === 'Showing all viewers.' :
-            item.closest('tr').classList.contains('selected') && [...item.closest('tr').cells].every(c => live.includes(c.textContent)), 'viewer announcement')
+          const index = picker.indexOf(item) - 1
+          check(index < 0 ? live === 'Showing all viewers.' && !find('#privacy tr.selected') :
+            rows[index].classList.contains('selected') && [...rows[index].cells].every(c => live.includes(c.textContent)), 'viewer announcement')
+          if (phone) check(details.every((d,i) => d.hidden === (index >= 0 && i !== index) &&
+            d.open === (index < 0 ? i === 0 : i === index)), 'viewer disclosures')
         }
       }
       if (phone && script) details.forEach((row,i) => row.open = i === 0)
@@ -975,7 +1003,8 @@ async function measureLoops() {
     const rect = button.getBoundingClientRect()
     check(rect.width === 44 && rect.height === 44 && button.ariaLabel === 'Pause','pause target')
     button.focus({focusVisible:true})
-    check(doc.activeElement === button && getComputedStyle(button).outlineStyle !== 'none','transport focus')
+    check(doc.activeElement === button && getComputedStyle(button).outlineWidth === '2px' &&
+      parseFloat(getComputedStyle(button).outlineOffset) > 0, 'transport focus')
     button.click()
     check(button.ariaLabel === 'Play' && animations().every(a => a.playState !== 'running') &&
       getComputedStyle(button.querySelector('.resume')).display !== 'none','pause')

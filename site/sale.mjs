@@ -83,7 +83,7 @@ export function visibility(table) {
   const rows = [...table.matchAll(/<th scope="row">(.*?)<\/th>([^]*?)<\/tr>/g)]
   const disclosures = rows.map(([,label,cells]) => {
     const facts = [...cells.matchAll(/<td>(.*?)<\/td>/g)]
-    return `<details open><summary>${label}</summary><dl>` +
+    return `<details open><summary><span>${label}</span></summary><dl>` +
       facts.map(([,fact],i) => `<dt>${columns[i]}</dt><dd>${fact}</dd>`).join('') + '</dl></details>'
   }).join('\n')
   return {table,disclosures}

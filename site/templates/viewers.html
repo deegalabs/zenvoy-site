@@ -1,6 +1,8 @@
   <div class="visibility-tools">
     <p id="visibility-key"><span class="seen">Sees it</span> <span class="hidden-detail">Hidden</span> means the record does not show that detail directly.</p>
-    <button class="viewers" aria-pressed="true" hidden>All viewers</button>
+    <div class="viewers" role="group" aria-label="{{privacyTitle}}" hidden>
+      <button aria-pressed="true">All viewers</button>
+    </div>
     <span class="sr" aria-live="polite" aria-atomic="true"></span>
   </div>
   {{table}}

@@ -116,7 +116,7 @@ export function build(settings = config) {
     shieldAmount: 'Shielding hides the amount from public view.',
     identity: 'The shielded payment hides the buyer’s Zcash address and balance.',
     contracts: contracts.map(([label, address]) => link('https://testnet.bscscan.com/address/'+address,
-      label+' ↗<code>'+address+'</code>')).join('\n')
+      '<span class="cue">'+label+'</span><code>'+address+'</code>')).join('\n')
   }
   const svg = names(settings, 'svg')
   Object.assign(fields, account(), purchase(fields, svg), sale(svg.shop), visibility(render('visibility.html', fields)))
@@ -139,15 +139,19 @@ export function build(settings = config) {
       sections.map(([, anchor, title]) => link('#'+anchor, title)).join('') + '</nav>' : ''
     const guide = id === 'agent' ? '402/first-payment/' : 'pay/sale/'
     const docsUrl = docs && tool ? routes.docs + guide : routes.docs
+    const current = id === 'docs' && path !== 'docs/index.html' ? 'location' : 'page'
     const nav = Object.entries({ agent, shop, docs: 'Docs' })
-      .filter(([key]) => id !== key).map(([key, label]) => link(key === 'docs' ? docsUrl : routes[key], label)).join('')
+      .map(([key, label]) => {
+        const url = key === 'docs' ? docsUrl : routes[key]
+        return key === id ? `<a href="${url}" aria-current="${current}">${label}</a>` : link(url, label)
+      }).join('')
     const status = fields.testnet + ' ' + fields.warning
     const html = render('layout.html', {
       ...fields, content, nav, name, subject, docsUrl,
       sectionNav: tool
         ? sectionNav + '<details class="menu"><summary>Sections</summary>' + sectionNav + '</details>'
         : '',
-      wordmark: tool ? fields[id] : family,
+      currentHome: id === 'home' ? ' aria-current="page"' : '',
       footerStatus: tool
         ? '<strong>Resources</strong>' + (id === 'shop' ? link('#today', 'What works today') : link('#setup', 'Required setup'))
         : `<strong>Status</strong>\n        <p>${status}</p>`,

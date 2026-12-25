@@ -2,8 +2,8 @@
   <h1>Shielded Zcash payments</h1>
   <p>Watch an agent buy a page from a shop under rules you set.</p>
   <div class="actions">
-    <a href="{{shopUrl}}">I run a shop</a>
-    <a href="{{agentUrl}}">I run an agent</a>
+    <a class="button main" href="{{agentUrl}}">I run an agent</a>
+    <a class="button outlined" href="{{shopUrl}}">I run a shop</a>
   </div>
 </div>
 <section id="purchase" aria-label="Page purchase" tabindex="-1">
@@ -11,8 +11,8 @@
   <div class="stage">
     {{world}}
     {{targets}}
-    {{transport}}
   </div>
+  {{transport}}
   <p class="readout" aria-hidden="true">Page received.</p>
   <p class="hint" hidden>Point at or tap an object to see its technology.</p>
   <dl class="legend">{{legend}}</dl>
@@ -27,7 +27,7 @@
       <h2>{{agent}}</h2>
       <p>Your agent’s wallet checks your rules before paying for a page.</p>
       <span class="status">{{early}} · No public release</span>
-      <span class="cue">See {{agent}}</span>
+      <span class="cue"><span>See {{agent}}</span></span>
     </a>
     {{desktopLink}}
   </div>
@@ -37,7 +37,7 @@
     <h2>{{shop}}</h2>
     <p>Accept shielded Zcash at your shop. Amount and addresses are encrypted on Zcash.</p>
     <span class="status">{{networkStage}} demo, in development</span>
-    <span class="cue">See {{shop}}</span>
+    <span class="cue"><span>See {{shop}}</span></span>
   </a>
 </div>
 <section id="questions">
