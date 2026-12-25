@@ -13,6 +13,7 @@ const files = () => readdirSync(dist, { recursive: true })
   .filter(path => statSync(join(dist, path)).isFile())
 const read = path => readFileSync(join(dist, path), 'utf8')
 const banned = /\bsecure\b|quantum|trustless|anonymous|untraceable|January|unhackable|production-ready|without showing who they are|—/i
+const profile = 'https://x.com/'+config.xHandle
 const explorer = /^https:\/\/testnet\.bscscan\.com\/address\/0x[\da-f]{40}$/i
 const robotTag = '<meta name="robots" content="noindex">'
 const escapedUrl = url => url.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -29,6 +30,7 @@ function checkNames(html, settings) {
   const family = RegExp.escape(names(settings, 'html').family)
   const body = html.split('<body')[1].replace(/<code\b[^>]*>[^]*?<\/code>/gi,'')
     .replace(new RegExp(family + '<(t?span) class="gold">(402|Pay)</\\1>', 'g'), '#')
+    .replaceAll('@'+settings.xHandle, '')
     .replace(/<[^>]*>/g,'').replace(/&nbsp;|&#(?:32|160|xA0);/gi,' ')
   assert.doesNotMatch(body, new RegExp(family + '\\s*(402|Pay)'), 'Spaced or unstyled name')
 }
@@ -74,6 +76,8 @@ for (const page of pages) {
     'by DeegaLabs', 'Back to top']) {
     assert(plain.includes(text), page+' footer: '+text)
   }
+  assert.equal(html.split(`href="${profile}"`).length, 2, page+' X profile link')
+  assert(footer.includes(`href="${profile}" rel="noopener noreferrer"`))
   assert.doesNotMatch(footer, /mailto:|github|\b20\d\d\b/i)
   const guide = config.features.docs && ({'402/index.html':'402/first-payment/','pay/index.html':'pay/sale/'})[page]
   for (const path of ['/402/','/pay/','/#questions', '/pay/#privacy','/402/#isolation','/docs/'+(guide || ''),'#top']) assert(footer.includes(path + '"'))
@@ -117,6 +121,7 @@ function checkLinks(features, load = read) {
     for (const [, tag, attr, , url] of source.matchAll(/<(\w+)\b[^>]*?\s(href|src|srcset)\s*=\s*(["'])(.*?)\3/gi)) {
       if (tag === 'a' && attr === 'href') {
         links++
+        if (url === profile) continue
         if (['pay/index.html','docs/pay/contracts/index.html'].includes(path) && explorer.test(url)) {
           explorers.add(url)
           assert(source.includes('<code>'+url.split('/').at(-1)+'</code>'))
@@ -1192,7 +1197,7 @@ console.log('PASS  Firefox all pages with 0 and 15 px scrollbars, home fit, labe
 // Command names, paths and SDK imports are protocol literals, independent of branding.
 const literals = html => html.match(/<code>[^]*?<\/code>/g) ?? []
 const examples = new Map(docsPages.map(page => [page, literals(read(page))]))
-const renamed = { ...config, family: 'Linden', networkStage:'Testnet and mainnet', payoutNetwork:'Other chain', noindex: false, checkoutUrl:'https://example.invalid/checkout' }
+const renamed = { ...config, family: 'Linden', networkStage:'Testnet and mainnet', payoutNetwork:'Other chain', noindex: false, xHandle:null, checkoutUrl:'https://example.invalid/checkout' }
 const nextNames = names(renamed)
 try {
   build(renamed)
@@ -1220,6 +1225,7 @@ try {
     for (const name of Object.values(nextNames)) assert(footer.includes(name))
   }
   const renamedHome = read('index.html')
+  assert(!renamedHome.includes('x.com/'))
   for (const page of pages) {
     const text = read(page)
     assert(text.includes(renamed.networkStage+'.'))

@@ -68,5 +68,29 @@ $C --profile operator run --rm operator policy-check</code></pre>
 <pre><code>$C stop zenvoyd
 $C --profile operator run --rm operator resume</code></pre>
 <p class="note"><code>down -v</code> deletes the wallet and the spending record. Check your recovery words before you use it.</p>
+<h2>Where your data lives</h2>
+<dl>
+  <dt><code>zenvoy402_zenvoy-data</code></dt><dd>The encrypted wallet, your rules and the spending record. Only the daemon and your owner commands mount it.</dd>
+  <dt><code>zenvoy402_zenvoy-sock</code></dt><dd>The socket. This is the only thing the agent shares with the daemon.</dd>
+</dl>
+<p>Both stay when you stop or rebuild the containers.</p>
+<h2>Update</h2>
+<p>Update your copy of the source, then rebuild and check your rules with the new version.</p>
+<div class="code-bar">Owner terminal</div>
+<pre><code>$C stop zenvoyd
+$C build
+$C --profile operator run --rm operator policy-check</code></pre>
+<p>If the check passes, start and unlock the daemon as in step 3.</p>
+<h2>If something fails</h2>
+<p>Read the daemon messages first:</p>
+<div class="code-bar">Owner terminal</div>
+<pre><code>$C logs zenvoyd</code></pre>
+<dl>
+  <dt>Connection refused</dt><dd>The daemon is starting or waiting for the passphrase. Repeat step 3.</dd>
+  <dt>The daemon stops after you edit the rules</dt><dd>The new rules were not accepted. Run <code>policy-check</code> and <code>policy-accept</code>.</dd>
+  <dt>An owner command says the record is in use</dt><dd>The daemon is running. Stop it, run the command and start it again.</dd>
+  <dt>The daemon is killed while unlocking</dt><dd>Docker ran out of memory. Leave at least 3 GB for it.</dd>
+  <dt>Docker looks for the image online</dt><dd>Remove <code>--pull always</code> from your command. The image exists only on your machine.</dd>
+</dl>
 <h2>What about {{shop}}?</h2>
 <p>It has no Compose setup yet. It would get its own, separate from this one, once the invoice server and the shop service are ready.</p>
