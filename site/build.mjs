@@ -77,6 +77,11 @@ export function build(settings = config) {
     throw new Error('The checkout requires an HTTPS URL.')
   }
 
+  const { xHandle } = settings
+  if (xHandle !== null && !/^\w{1,15}$/.test(xHandle)) throw new Error('The X handle takes letters, digits and underscores.')
+  const profile = xHandle === null ? '' :
+    `<a class="x" aria-label="@${xHandle} on X" href="https://x.com/${xHandle}" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg><span>@${xHandle}</span></a>`
+
   const contracts = [
     ['Settlement contract', '0x4E4fB71156Fbe863531fc77B44da4071dC87a283'],
     ['Mock dollar token', '0xDD1e1664dC44E4B09F085fF0932fa17836b18cF5']
@@ -102,6 +107,7 @@ export function build(settings = config) {
     sellers: `So far, ${agent} has paid only test sellers run by the project.`,
     deployed: `The ${contracts.map(([name]) => name.toLowerCase()).join(' and the ')} are on BSC testnet.`,
     memo: 'a short note sent with the payment',
+    profile,
     privacyTitle: 'Who sees what',
     isolationTitle: 'If the agent is hijacked',
     early: 'Pre-alpha',

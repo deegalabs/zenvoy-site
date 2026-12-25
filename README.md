@@ -56,6 +56,7 @@ If Firefox is not on the PATH or in the Playwright cache, set `FIREFOX_BIN` to i
 | `checkoutUrl` | Link to the checkout. `null` hides it |
 | `features` | Turns the docs, the desktop section and its downloads on or off |
 | `desktopDownloads` | HTTPS link for each system. `null` shows "Not available yet" |
+| `xHandle` | X profile shown in the footer. `null` hides it |
 | `noindex` | `true` asks search engines not to list the site |
 
 ## Propose a change
