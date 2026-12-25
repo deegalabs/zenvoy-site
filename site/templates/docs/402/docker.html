@@ -1,0 +1,72 @@
+<p class="lead">Run the daemon in a container on your own machine. Your agent reaches it through one local socket.</p>
+<p class="note">Use test coins only. Docker is outside the isolation claim. Anyone who controls Docker controls the wallet, so keep the agent away from it. For the setup the claim covers, see the <a href="{{docsUrl}}402/isolated-install/">isolated install</a>.</p>
+<h2>What runs</h2>
+<dl>
+  <dt><code>zenvoyd</code></dt><dd>The daemon. It holds the wallet, checks your rules and pays. It stays on.</dd>
+  <dt><code>operator</code></dt><dd>Your commands, such as creating the wallet or accepting rules. Each one runs once and stops. Docker keeps no log of it.</dd>
+  <dt><code>agent</code></dt><dd>A check of the socket. It has no network and cannot see the wallet files.</dd>
+</dl>
+<h2>Before you start</h2>
+<ul>
+  <li>Install Docker with the Compose plugin and Git. Linux is the reference system.</li>
+  <li>Leave at least 3 GB of memory free for the daemon.</li>
+  <li>Get a local copy of the source. There is no image to download yet, so Docker compiles the daemon on your machine.</li>
+</ul>
+<h2 class="step">Build the image</h2>
+<p>Run every command from the source folder, in the same terminal. The first line saves a short name for the long command.</p>
+<div class="code-bar">Owner terminal</div>
+<pre><code>C="docker compose -f deploy/docker/compose.yaml"
+$C build</code></pre>
+<p>In zsh, run <code>setopt shwordsplit</code> first.</p>
+<h2 class="step">Create the wallet</h2>
+<div class="code-bar">Owner terminal</div>
+<pre><code>$C --profile operator run --rm operator init</code></pre>
+<p>Choose a passphrase and type it twice. Then show the recovery words and write them down on paper, away from screen sharing.</p>
+<div class="code-bar">Owner terminal</div>
+<pre><code>$C --profile operator run --rm operator backup --allow-container</code></pre>
+<h2 class="step">Start and unlock</h2>
+<div class="code-bar">Owner terminal</div>
+<pre><code>$C up -d zenvoyd
+docker attach --detach-keys="ctrl-q,ctrl-q" zenvoy402-zenvoyd-1</code></pre>
+<p>The screen may be empty. Type the passphrase once and wait for <code>unlocked</code>. Press Ctrl+Q twice to leave. Ctrl+C would stop the daemon.</p>
+<p>The daemon never restarts on its own. Unlock it again after every start.</p>
+<h2 class="step">Check that it answers</h2>
+<div class="code-bar">Owner terminal</div>
+<pre><code>$C --profile agent run --rm agent status</code></pre>
+<p>Look for <code>"ok": true</code>. A refused connection means the daemon is still starting or waiting for the passphrase.</p>
+<h2 class="step">Add test ZEC</h2>
+<p>After the first start, stop the daemon and print an address. Send it test ZEC from a public testnet faucet.</p>
+<div class="code-bar">Owner terminal</div>
+<pre><code>$C stop zenvoyd
+$C --profile operator run --rm operator address</code></pre>
+<h2 class="step">Set the rules</h2>
+<p>A new wallet pays nobody. With the daemon stopped, open the rules in a text editor.</p>
+<div class="code-bar">Owner terminal</div>
+<pre><code>docker run --rm -it --log-driver none --network none \
+  --cap-drop ALL --cap-add CHOWN --cap-add DAC_OVERRIDE --cap-add FOWNER \
+  -v zenvoy402_zenvoy-data:/data \
+  busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662 \
+  sh -c 'vi /data/testnet/policy.toml &amp;&amp; chown 10499:10499 /data/testnet/policy.toml &amp;&amp; chmod 0600 /data/testnet/policy.toml'
+$C --profile operator run --rm operator policy-check</code></pre>
+<p>Read the summary. If it matches your intent, replace the placeholder with the printed hash.</p>
+<div class="code-bar">Owner terminal</div>
+<pre><code>$C --profile operator run --rm operator policy-accept --sha256 &lt;the sha256 above&gt;</code></pre>
+<p>Start and unlock the daemon again. The <a href="{{docsUrl}}402/spending-rules/">spending rules</a> page explains each limit.</p>
+<h2>Connect your agent</h2>
+<p>The agent only needs the socket. Never put it in the <code>docker</code> group and never give it the Docker socket.</p>
+<dl>
+  <dt>Agent in a container</dt><dd>Mount only the <code>zenvoy402_zenvoy-sock</code> volume at <code>/run/zenvoy</code>. Run it as a user other than root, in group <code>10500</code>.</dd>
+  <dt>Agent on the machine</dt><dd>Give it its own Linux account, without access to Docker. The setup steps are at the top of <code>deploy/docker/compose.host-agent.yaml</code>.</dd>
+</dl>
+<p>Then <a href="{{docsUrl}}402/agent/">use it from an agent</a>.</p>
+<h2>Everyday commands</h2>
+<p>Pause new payments while the daemon runs:</p>
+<div class="code-bar">Owner terminal</div>
+<pre><code>docker kill --signal=SIGUSR1 zenvoy402-zenvoyd-1</code></pre>
+<p>To resume, stop the daemon, run this command, then start and unlock it again.</p>
+<div class="code-bar">Owner terminal</div>
+<pre><code>$C stop zenvoyd
+$C --profile operator run --rm operator resume</code></pre>
+<p class="note"><code>down -v</code> deletes the wallet and the spending record. Check your recovery words before you use it.</p>
+<h2>What about {{shop}}?</h2>
+<p>It has no Compose setup yet. It would get its own, separate from this one, once the invoice server and the shop service are ready.</p>

@@ -140,7 +140,7 @@ function checkLinks(features, load = read) {
   }
   for (const page of graph.keys()) assert(reached.has(page), 'Orphaned article: '+page)
   const slugs = features.docs ? [
-    'how-it-works','visibility','terms','402/first-payment','402/isolated-install',
+    'how-it-works','visibility','terms','402/first-payment','402/isolated-install','402/docker',
     '402/spending-rules','402/pause','402/api','402/errors','402/agent',
     ...(features.desktop ? ['402/desktop'] : []),
     'pay/sale','pay/invoice-states','pay/checkout','pay/contracts'
