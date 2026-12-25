@@ -17,6 +17,12 @@ const render = (file, fields) => template(file).replace(/{{(\w+)}}/g, (_, key) =
   return fields[key]
 })
 
+// The words a visitor reads, without drawings, menus or headings.
+export const readable = html => html.replace(/<(svg|aside|nav|h1)\b[^]*?<\/\1>/g, ' ').replace(/<div class="doc-stage">[^]*?<\/div>/g, ' ')
+  .replace(/<\/?(?:span|strong|code|a|b|em)\b[^>]*>/g, '').replace(/<[^>]*>/g, ' ')
+  .replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&amp;', '&')
+  .replace(/\s+/g, ' ').trim()
+
 export function names({ family }, context = 'plain') {
   const tag = context === 'svg' ? 'tspan' : 'span'
   const product = suffix => {
@@ -195,9 +201,11 @@ export function build(settings = config) {
         const url = key === 'docs' ? docsUrl : routes[key]
         return key === id ? `<a href="${url}" aria-current="${current}">${label}</a>` : link(url, label)
       }).join('')
+    const assets = '../'.repeat(path.split('/').length - 1) + 'assets'
     const status = fields.testnet + ' ' + fields.warning
     const html = render('layout.html', {
-      ...fields, content, nav, title, description, docsUrl, address: address(path),
+      ...fields, content, nav, title, description, docsUrl,
+      search: docs && id === 'docs' ? `<script defer src="${assets}/search.js"></script>` : '', address: address(path),
       sectionNav: tool
         ? sectionNav + '<details class="menu"><summary>Sections</summary>' + sectionNav + '</details>'
         : '',
@@ -205,10 +213,18 @@ export function build(settings = config) {
       footerStatus: tool
         ? '<strong>Resources</strong>' + (id === 'shop' ? link('#today', 'What works today') : link('#setup', 'Required setup'))
         : `<strong>Status</strong>\n        <p>${status}</p>`,
-      assets: '../'.repeat(path.split('/').length - 1) + 'assets'
+      assets
     })
     mkdirSync(dirname(join(dist, path)), { recursive: true })
     writeFileSync(join(dist, path), html + '\n')
+  }
+  if (docs) {
+    const guides = pages.filter(([id]) => id !== 'missing').map(([id, path, title, , content = render(id + '.html', fields)]) => ({
+      title: title.split(' · ')[0] + (id === 'home' ? ' home' : ''),
+      href: base + '/' + path.replace(/index\.html$/, ''),
+      text: readable(content)
+    }))
+    writeFileSync(join(dist, 'assets/search.js'), render('search.js', { guides: JSON.stringify(guides) }) + '\n')
   }
   if (indexed) {
     const urls = pages.filter(([id]) => id !== 'missing').map(([, path]) => `  <url><loc>${publicUrl(path)}</loc></url>`)

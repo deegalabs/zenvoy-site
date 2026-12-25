@@ -7,7 +7,7 @@ import {
   readdirSync, readFileSync, rmSync, statSync, writeFileSync
 } from 'node:fs'
 import { join, posix } from 'node:path'
-import { build, config, dist, names } from './build.mjs'
+import { build, config, dist, names, readable } from './build.mjs'
 
 const files = () => readdirSync(dist, { recursive: true })
   .filter(path => statSync(join(dist, path)).isFile())
@@ -46,7 +46,16 @@ const output = files()
 const pages = output.filter(path => path.endsWith('.html'))
 const docsPages = pages.filter(page => page.startsWith('docs/'))
 const script = 'assets/motion.js'
-assert.deepEqual(output.filter(path => /\.[cm]?js$/i.test(path)), [script])
+const searchScript = 'assets/search.js'
+assert.deepEqual(output.filter(path => /\.[cm]?js$/i.test(path)).sort(), config.features.docs ? [script, searchScript] : [script])
+if (config.features.docs) {
+  const source = read(searchScript)
+  const listed = source.match(/const guides = (\[.*\])\n/)[1]
+  assert.doesNotMatch(source.replace(listed, ''), /innerHTML|outerHTML|insertAdjacentHTML|document\s*\.\s*write|DOMParser|fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|(?:import|Function)\s*\(|eval|localStorage|sessionStorage|indexedDB|cookie|location|URLSearchParams|\.\s*style\b/i)
+  const guides = JSON.parse(listed)
+  assert.deepEqual(guides.map(guide => guide.href.slice(1)+'index.html').sort(), output.filter(path => path.endsWith('index.html')).sort())
+  for (const { title, text } of guides) assert(title && text.length > 100 && !/<\/?(?:p|div|span|a|li|dd|section)\b|&\w+;/.test(text), 'Search text of '+title)
+}
 const motion = read(script)
 assert(motion.trim(), 'Empty motion script')
 assert.match(motion, /\.animate\(/)
@@ -80,8 +89,10 @@ for (const page of pages) {
   titles.add(title).add(summary)
   assert.match(html, /http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; script-src 'self'"/)
   const src = posix.relative(posix.dirname(page), script)
-  assert.deepEqual(html.match(/<script\b[^>]*>[^]*?<\/script>/gi), [`<script defer src="${src}"></script>`])
-  assert.equal(html.match(/<script\b/gi).length, 1)
+  const scripts = [`<script defer src="${src}"></script>`]
+  if (config.features.docs && page.startsWith('docs/')) scripts.push(scripts[0].replace('motion.js', 'search.js'))
+  assert.deepEqual(html.match(/<script\b[^>]*>[^]*?<\/script>/gi), scripts)
+  assert.equal(html.match(/<script\b/gi).length, scripts.length)
   // The SDK and JSON examples use the literal /premium/report path.
   assert.doesNotMatch(html.replaceAll('/premium/report"', '"'), /product\s+default|receive\s+ZEC|\bdaily limit\b|\breport\b|invoice code|\bsecure\b/i)
   const footer = html.split('<footer>')[1].split('</footer>')[0]
@@ -633,6 +644,23 @@ async function measureWidths() {
           if (!wide) {
             docs.querySelector('.menu').open = true
             if (!visible('.menu [aria-current]')) throw Error(context+' missing menu entry')
+          }
+          const field = docs.querySelector('#search')
+          if (!!field === frame.hasAttribute('sandbox')) throw Error(context+' search field')
+          if (field) {
+            const search = text => {
+              field.value = text
+              field.dispatchEvent(new frame.contentWindow.Event('input'))
+              return [...docs.querySelectorAll('.search li a')]
+            }
+            const found = search('DOCKER unlock')
+            if (!found[0]?.getAttribute('href').endsWith('/402/docker/')) throw Error(context+' search order')
+            if (found.some(link => link.getBoundingClientRect().height < 44)) throw Error(context+' search target')
+            if (root.scrollWidth > root.clientWidth) throw Error(context+' search overflows')
+            if (search('rator').length) throw Error(context+' search inside a word')
+            if (!search('privacy').length) throw Error(context+' search for privacy')
+            if (search('<b>zzz').length || !/Nothing found/.test(docs.querySelector('.search p').textContent)) throw Error(context+' empty search')
+            if (search('').length || docs.querySelector('.searching')) throw Error(context+' cleared search')
           }
         }
         const caption = doc.querySelector('.readout')
@@ -1265,6 +1293,10 @@ try {
     if (examples.has(file)) {
       assert.deepEqual(literals(source), examples.get(file), 'Changed code in '+file)
       source = source.replace(/<code>[^]*?<\/code>/g, '')
+    }
+    if (file === searchScript) {
+      const commands = [...examples.values()].flat().map(code => JSON.stringify(readable(code)).slice(1, -1))
+      for (const code of commands.sort((a, b) => b.length - a.length)) source = source.replaceAll(code, '')
     }
     const data = (file + '\n' + source).toLowerCase()
     for (const old of originals) assert(!data.includes(old.toLowerCase()), 'Previous name in '+file)

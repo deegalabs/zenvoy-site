@@ -51,6 +51,6 @@ export function documentation(fields, features, render) {
     const lead = plain(article.match(/<p class="lead">([^]*?)<\/p>/)[1])
     const name = plain(group === 'shared' ? fields.family : groups[group])
     return ['docs', 'docs/' + (slug ? slug + '/' : '') + 'index.html',
-      slug ? `${title} · ${name} docs` : `${name} · ${title}`, lead, content]
+      slug ? `${title} · ${name} docs` : `${title} · ${name}`, lead, content]
   })
 }
