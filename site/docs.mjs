@@ -6,6 +6,7 @@ const articles = [
   ['terms', 'Terms', 'shared', 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14'],
   ['402/first-payment', 'First payment on testnet', 'agent', 'M4 12h16m-7-7 7 7-7 7'],
   ['402/isolated-install', 'Isolated install', 'agent', 'M12 2 4 5v6q0 7 8 11 8-4 8-11V5ZM9 12l2 2 4-4'],
+  ['402/docker', 'Run with Docker', 'agent', 'M2 11h18q2 0 2-2-1 10-11 10-7 0-8-8ZM4 7h4v4H4Zm4 0h4v4H8Zm4 0h4v4h-4ZM8 3h4v4H8Z'],
   ['402/spending-rules', 'Spending rules', 'agent', 'M3 7h5m4 0h9M3 17h9m4 0h5M8 4h4v6H8Zm4 10h4v6h-4Z'],
   ['402/pause', 'Pause and resume', 'agent', 'M5 5v14m5-14v14m5-14 7 7-7 7Z'],
   ['402/api', 'Agent API', 'agent', 'M8 6l-6 6 6 6m8-12 6 6-6 6m-2-15-4 18'],

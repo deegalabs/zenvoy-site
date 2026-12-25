@@ -1,7 +1,7 @@
 <p class="lead">Set up the Linux isolation demo and check what a hijacked agent can do under its own account.</p>
 <h2>Required conditions</h2>
 <ul>
-  <li>Use native Linux on a machine or virtual machine. WSL, macOS, Windows and Docker Compose are outside the isolation claim.</li>
+  <li>Use native Linux on a machine or virtual machine. WSL, macOS, Windows and <a href="{{docsUrl}}402/docker/">Docker Compose</a> are outside the isolation claim.</li>
   <li>Give the agent its own account, separate from the daemon and your login. Use a login the agent cannot read or change for owner tasks.</li>
   <li>Give the agent no path to root. That includes sudo, doas and control of Docker or another container runtime. Block access to daemon logs.</li>
   <li>Install the daemon, service unit and scripts from a source tree and build output that only root can write. Check the parent directories too.</li>
