@@ -441,7 +441,7 @@ const today = paySection('today')
 assert.match(today, /Deployed[^]*Simulated[^]*Not built yet/)
 for (const fact of [
   'The settlement contract and the mock dollar token are on BSC testnet.',
-  'The explorer has not verified the source code yet.',
+  'Their source code is verified on BscScan.',
   'The team sent one test payout by hand. No Zcash payment has triggered a payout yet.',
   'The checkout runs locally with sample invoices and stand-in wallets. It opens no wallet and sends nothing.',
   'A buyer could use a Zcash wallet without an AI agent.', 'Payment with a wallet has not been tested yet.',
