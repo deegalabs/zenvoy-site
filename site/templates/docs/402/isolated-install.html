@@ -7,9 +7,10 @@
   <li>Install the daemon, service unit and scripts from a source tree and build output that only root can write. Check the parent directories too.</li>
 </ul>
 <h2>Run the isolation demo</h2>
-<p>Stop the playground to free port 443. As root, build from a root-owned copy of the source into <code>/root/zenvoy-target</code>. From that same copy, run the scripts with a test wallet only.</p>
+<p>Stop the playground to free port 443. As root, build from a root-owned copy of the source into <code>/root/zenvoy-target</code>. From that same copy, run the scripts with a test wallet only. The scripts do not create or fund a wallet. Pass a funded playground wallet that has not yet run <code>try</code> as <code>WALLET_SRC</code>.</p>
 <div class="code-bar">Root terminal</div>
-<pre><code>SRC_TARGET=/root/zenvoy-target/release bash demo/setup-isolation.sh
+<pre><code>CARGO_TARGET_DIR=/root/zenvoy-target cargo build --release -p zenvoyd -p zenvoy-demo-merchant
+SRC_TARGET=/root/zenvoy-target/release WALLET_SRC=/root/.zenvoy-playground/wallet bash demo/setup-isolation.sh
 umask 077; read -rs -p 'passphrase: ' P; printf '%s\n' "$P" &gt; /root/zenvoy-demo-pass; unset P   # not in shell history, root-only file
 PASSFILE=/root/zenvoy-demo-pass bash demo/run-demo.sh</code></pre>
 <p>Verify every <code>NOT CHECKED</code> condition yourself. A <code>PASS</code> covers one attack attempt. The scripts cannot verify the whole installation.</p>

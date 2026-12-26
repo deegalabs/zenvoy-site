@@ -14,8 +14,8 @@ export function purchase({ agent, shop, memo, payoutNetwork }, svg) {
       [1050, 'request', 'wallet', 'store', `${agent} asks the shop for the page.`]
     ]],
     ['Charge', [
-      [700, 'request', 'store', 'checkout', `The shop asks ${shop} for an invoice.`],
-      [920, 'invoice', 'checkout', 'store', `${shop} returns the price and invoice memo, ${memo}.`],
+      [700, 'request', 'store', 'checkout', `The shop would ask ${shop} for an invoice.`],
+      [920, 'invoice', 'checkout', 'store', `${shop} would return the price and invoice memo, ${memo}.`],
       [1210, 'price', 'store', 'wallet', '402: pay first. The shop replies with the price, payment address and invoice memo.']
     ]],
     ['Check', [
@@ -26,27 +26,27 @@ export function purchase({ agent, shop, memo, payoutNetwork }, svg) {
       [520, 'request', 'wallet', 'store', `${agent} tells the shop it has paid and asks for the page.`]
     ]],
     ['Deliver', [
-      [480, 'request', 'store', 'checkout', `The shop asks ${shop} if the invoice is paid.`],
-      [840, 'search', 'checkout', 'network', `${shop} checks the Zcash network for the payment.`],
-      [530, 'stamp', 'checkout', 'store', `${shop} confirms the payment.`],
-      [980, 'page', 'store', 'wallet', `The shop sends the page to ${agent}.`],
-      [960, 'page', 'wallet', 'buyer', `${agent} returns the page to the agent.`],
+      [480, 'request', 'store', 'checkout', `The shop would ask ${shop} if the invoice is paid.`],
+      [840, 'search', 'checkout', 'network', `${shop} would check the Zcash network for the payment.`],
+      [530, 'stamp', 'checkout', 'store', `${shop} would confirm the payment.`],
+      [980, 'page', 'store', 'wallet', `The shop would send the page to ${agent}.`],
+      [960, 'page', 'wallet', 'buyer', `${agent} would return the page to the agent.`],
       [1020, 'confirm', 'checkout', 'checkout', `${demo}. After delivery, ${shop} would wait for three Zcash confirmations.`],
       [990, 'token', 'checkout', 'bank', 'In the demo, the shop would receive a mock dollar token.']
     ]]
   ]
   const captions = [
     'The agent asks to buy a page.',
-    'The shop sends back an invoice.',
+    'The shop would send back an invoice.',
     'The wallet checks your four rules.',
     'The wallet sends shielded Zcash.',
-    'The shop checks and sends the page.'
+    'The shop would check and send the page.'
   ]
   const labels = {
     buyer: ['Agent', 'buys for its owner', 'MCP or SDK'],
     wallet: [svg.agent, "the agent's wallet", 'Rust daemon'],
     store: ['Shop', 'Pay first', 'HTTP 402, x402 v2'],
-    checkout: [svg.shop, 'confirms the payment for the shop', 'viewing key, cannot spend'],
+    checkout: [svg.shop, 'would confirm the payment for the shop', 'viewing key, cannot spend'],
     network: ['Zcash network', 'sender and amount stay hidden', 'Zcash Ironwood, Halo 2 proof'],
     bank: [payoutNetwork, 'test dollars for the shop', 'Settlement contract, mock dollar']
   }

@@ -217,7 +217,7 @@ function checkLinks(features, load = read) {
 const links = checkLinks(config.features)
 assert.equal(read('pay/index.html').includes('See the demo checkout'), config.checkoutUrl !== null)
 console.log(`PASS  ${pages.length} pages, ${links} links, IDs, anchors, headings, local resources, CSP and indexing`)
-for (const [page, stage] of [['index.html', /Pre-alpha[^]*Testnet demo, in development/], ['402/index.html',/Pre-alpha/], ['pay/index.html',/In development/]]) {
+for (const [page, stage] of [['index.html', /Pre-alpha[^]*Testnet, in development/], ['402/index.html',/Pre-alpha/], ['pay/index.html',/In development/]]) {
   const html = read(page)
   for (const phrase of [stage,/Testnet only/,/Not audited by a third party/,/Do not use real funds/]) {
     assert.match(html, phrase)
@@ -268,7 +268,7 @@ for (const [i, [action, outcome, target]] of [
 }
 for (const fact of ['20 of 20','one run of the isolation demo script on one cloud virtual machine running native Linux on 2026-11-24',
   'About 1.8 s','i7-8750H under WSL2 with the proving key already loaded','1.7 s (median of 5 runs on the same machine)',
-  '25.9 s','Median of 20 local runs on a Ryzen 7 5700X3D','2026-11-20']) assert(words(section('evidence')).includes(fact),fact)
+  '25.9 s','Median of 20 testnet runs with the seller on the same Ryzen 7 5700X3D machine','2026-11-20']) assert(words(section('evidence')).includes(fact),fact)
 assert.match(words(section('limits')), /The seller sees the request.[^]*You can pause new payments. You cannot recall a payment once the daemon sends it./)
 console.log('PASS  Three purchase scenes, five attempts, required setup, evidence and limits')
 
@@ -413,9 +413,9 @@ once(pay, shop+' would give your shop an invoice, match the payment and tell you
 once(pay, 'In development. Testnet only. Not audited by a third party. Do not use real funds.')
 once(pay, 'The fixed demo rate is not a market price.')
 const invoice = pay.match(/<figure class="invoice">([^]*?)<\/figure>/)?.[1] ?? ''
-assert(invoice.includes('aria-label="Demo invoice, Testnet. Market page, Example shop. $2.00, 0.0412 ZEC."'), 'Missing invoice description')
+assert(invoice.includes('aria-label="Demo invoice, Testnet. Market page, Example shop. $2.00, 0.0400 ZEC."'), 'Missing invoice description')
 assert.deepEqual([...invoice.matchAll(/<text\b[^>]*>(.*?)<\/text>/g)].map(m => m[1]),
-  ['Demo invoice','Testnet','Market page','Example shop','$2.00','0.0412 ZEC'])
+  ['Demo invoice','Testnet','Market page','Example shop','$2.00','0.0400 ZEC'])
 
 const sale = paySection('sale')
 for (const scene of [flow,isolation,sale]) {
@@ -438,7 +438,7 @@ for (const fact of [
   'There would be no refunds. Late payments, underpayments and overpayments would be reported.'
 ]) once(sale,fact)
 const today = paySection('today')
-assert.match(today, /Deployed[^]*Simulated[^]*Not built yet/)
+assert.match(today, /Deployed[^]*Simulated[^]*Not running yet/)
 for (const fact of [
   'The settlement contract and the mock dollar token are on BSC testnet.',
   'Their source code is verified on BscScan.',
@@ -565,7 +565,7 @@ for (const form of ['wide','phone']) {
   for (const tag of ['MCP or SDK','Rust daemon','HTTP 402, x402 v2','Zcash Ironwood, Halo 2 proof',
     'viewing key, cannot spend','Settlement contract, mock dollar',
     "the agent's wallet",'buys for its owner','Pay first','sender and amount stay hidden',
-    'confirms the payment for the shop','BNB Chain testnet','test dollars for the shop']) {
+    'would confirm the payment for the shop','BNB Chain testnet','test dollars for the shop']) {
     assert(svg.replace(/<\/text><text y="\d+">/g,' ').includes(tag), 'Missing tag '+tag)
   }
 }
