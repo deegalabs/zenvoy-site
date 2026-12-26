@@ -408,7 +408,7 @@ const shop = names(config).shop
 const paySection = id => pay.split('<section id="'+id+'">')[1]?.split('</section>')[0] ?? ''
 assert.doesNotMatch(pay, /the agent would pay|How the shop would be paid|Do your buyers use agents/i)
 
-once(pay, 'Sell pages for shielded Zcash. Deliver each one once.')
+once(pay, 'Pages for shielded Zcash. Delivered once.')
 once(pay, shop+' would give your shop an invoice, match the payment and tell your server when to release the page.')
 once(pay, 'In development. Testnet only. Not audited by a third party. Do not use real funds.')
 once(pay, 'The fixed demo rate is not a market price.')

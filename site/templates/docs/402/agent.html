@@ -5,7 +5,7 @@
 <pre><code>bash demo/local-playground.sh mcp</code></pre>
 <p>Use <code>zenvoy_status</code> to check the wallet’s sync and pause status. Use <code>pay_and_fetch</code> to request a page. The adapter cannot change the rules or pay an arbitrary address.</p>
 <h2>Python and TypeScript SDKs</h2>
-<p>Both SDKs use the <a href="{{docsUrl}}402/api/">local agent API</a>. From the source folder, run <code>pip install ./sdk/python</code> first. This Python call can pay if the seller asks for payment and your rules allow it.</p>
+<p>Both SDKs use the <a href="{{docsUrl}}402/api/">local agent API</a>. From the source folder, start Python with <code>PYTHONPATH=sdk/python python3</code>. This Python call can pay if the seller asks for payment and your rules allow it.</p>
 <div class="code-bar">Python</div>
 <pre><code>from zenvoy402 import Zenvoy
 r = Zenvoy().pay_and_fetch("https://api.example.com/premium/report")</code></pre>
