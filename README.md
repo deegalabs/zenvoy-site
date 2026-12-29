@@ -40,7 +40,7 @@ If Firefox is not on the PATH or in the Playwright cache, set `FIREFOX_BIN` to i
 | To change | Edit |
 |---|---|
 | Home page text | `site/templates/home.html` |
-| Product pages | `site/templates/402.html` and `pay.html` |
+| Product pages | `site/templates/agent.html` and `shop.html` |
 | Documentation | `site/templates/docs/`; the list of pages is in `site/docs.mjs` |
 | Header and footer | `site/templates/layout.html` |
 | Colours, buttons and spacing | `site/assets/style.css` |
@@ -68,12 +68,16 @@ If Firefox is not on the PATH or in the Playwright cache, set `FIREFOX_BIN` to i
 
 Say only what the products do today. Anything not built yet is written as a plan. When the desktop app changes, update its pictures and its documentation page here too.
 
+## Status and security
+
+Testnet only. Not audited by a third party. Zenvoy402 and ZenvoyPay have not run together end to end yet. To report a vulnerability: [SECURITY.md](SECURITY.md).
+
 ## Hosting
 
-`vercel.json` holds the build command, the output folder and the security headers. The site is a preview that only the team can open. It has no public address or domain, and pushing to this repository does not deploy it.
+`vercel.json` holds the build command, the output folder and the security headers. The site is a public preview at https://zenvoy-site.vercel.app. It has no domain of its own yet, and pushing to this repository does not deploy it.
 
 To deploy a new preview from a linked clone, run `vercel deploy --target=preview`.
 
 ## Licence
 
-No licence has been chosen, so all rights are reserved for now. The fonts have their own licence in `site/assets/fonts/OFL.txt`.
+The code and texts are dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option. The Zenvoy and DeegaLabs names, the logo and the artwork are not included. The fonts have their own licence in `site/assets/fonts/OFL.txt`.
